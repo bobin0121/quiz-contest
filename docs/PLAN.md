@@ -42,7 +42,7 @@
 - 「확인했다」, 「통과했다」, 「막았다」는 그 응답에서 실행한 도구의 출력이 있을 때만 쓴다.
 - 틀린 곳을 찾으면 고치지 말고 멈춘다(`CLAUDE.md` 3절). 근거를 알리고, 수정 전 상태를 커밋하고, 캡처를 기다린다.
 - 시험 데이터의 이름은 가상의 이름만 쓴다(3.2절 4번).
-- 채점용 계정으로 로그인하는 시험(`signIn`을 쓰는 시험, 화면에서 로그인한 흐름)은 사용자가 자기 터미널이나 브라우저에서 실행하고, 클로드는 그 출력을 읽는다. 채점용 비밀번호는 `.env.local`에서만 읽고 화면, 로그, 오류 문구, 커밋에 내지 않는다(DESIGN 8절).
+- 채점용 계정으로 로그인하는 시험(`signIn`을 쓰는 시험, 화면에서 로그인한 흐름)은 사용자가 자기 터미널이나 브라우저에서 실행하고, 클로드는 그 출력을 읽는다. 로그인하지 않은 요청의 시험은 `tests/db/anon/`에 따로 두어 클로드가 돌린다(TEST-PLAN 1, 2절). 채점용 비밀번호는 `.env.local`에서만 읽고 화면, 로그, 오류 문구, 커밋에 내지 않는다(DESIGN 8절).
 
 ## 3. 파일 구조(계획자 판단, 폴더 이름은 구현자 재량)
 
@@ -98,16 +98,20 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 ### 작업 0: 시험 계획과 작업 환경
 
-- [ ] `CLAUDE.md` 1절의 「접근 제한 방식: 미정」을 「2가지 방식을 함께 씀(D-01, DESIGN 2절)」으로 고친다. DESIGN 10절 마지막 줄의 약속이다.
-- [ ] `docs/TEST-PLAN.md`를 쓴다. PRD 5.3의 금지 동작마다 「누가, 무엇을 보내, 무엇이 나와야 하나」를 한 줄로 적고, 아래 작업의 시험 이름과 이어 둔다. DESIGN 5.3도 넣는다. 다 쓰면 커밋한다(3.3절 2번).
-- [ ] 사용자: 구현 세션에 Playwright MCP와 Context7 MCP를 등록한다. 2026-12-06 21:31의 `claude mcp list`에는 supabase만 있었다.
-- [ ] 사용자: 채점용 계정 5개(4.2절 1번)를 Supabase의 Authentication에서 e-class 쪽지의 비밀번호로 만들고 「자동 확인」을 켠다. 시험도 이 5개로 한다. 따로 시험용 계정을 만들지 않는다(사용자 결정 2026-12-06, 근거: 4.2절 1번 「채점용 계정으로 미리 개최한 대회와 응시는 남아 있어도 됨」).
+- [x] `CLAUDE.md` 1절의 「접근 제한 방식: 미정」을 「2가지 방식을 함께 씀(D-01, DESIGN 2절)」으로 고친다. DESIGN 10절 마지막 줄의 약속이다.
+- [x] `docs/TEST-PLAN.md`를 쓴다. PRD 5.3의 금지 동작마다 「누가, 무엇을 보내, 무엇이 나와야 하나」를 한 줄로 적고, 아래 작업의 시험 이름과 이어 둔다. DESIGN 5.3도 넣는다. 다 쓰면 커밋한다(3.3절 2번).
+- [x] 사용자: 구현 세션에 Playwright MCP와 Context7 MCP를 등록한다. 2026-12-06 21:31의 `claude mcp list`에는 supabase만 있었다.
+  - 결과: 사용자 요청으로 클로드가 이 폴더의 local 범위로 등록했다(2026-12-06). 2026-12-07의 `claude mcp list`에서 supabase, playwright, context7 모두 `Connected`.
+- [x] 사용자: 채점용 계정 5개(4.2절 1번)를 Supabase의 Authentication에서 e-class 쪽지의 비밀번호로 만들고 「자동 확인」을 켠다. 시험도 이 5개로 한다. 따로 시험용 계정을 만들지 않는다(사용자 결정 2026-12-06, 근거: 4.2절 1번 「채점용 계정으로 미리 개최한 대회와 응시는 남아 있어도 됨」).
   - 이 결정은 DESIGN 8절에도 반영했다.
   - 비밀번호는 `.env.local`의 `QZ_SETTER1_PASSWORD`, `QZ_SETTER2_PASSWORD`, `QZ_PLAYER1_PASSWORD`, `QZ_PLAYER2_PASSWORD`, `QZ_PLAYER3_PASSWORD`에 넣는다. 클로드는 값을 읽지 않고, 저장소 어디에도 적지 않는다(`CLAUDE.md` 6절).
   - 채점 기간에 비밀번호를 바꾸지 않는다(3.2절 6번).
   - `qz_profiles` 행은 테이블이 생긴 뒤 작업 5에서 넣는다.
-- [ ] 사용자: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`을 넣는다.
-- [ ] 사용자: `submitter` 값(학번 끝 4자리와 이름)을 대화로 알려 준다. 작업 1의 바닥글에 필요하다.
+  - 결과: 2026-12-07 Supabase MCP로 `auth.users`를 조회했다. 공고 표의 이메일 5개가 모두 있고, 모두 가입 확인됨(`email_confirmed_at`이 있음), 공급자는 `email`. 비밀번호가 e-class 쪽지의 값과 같은지는 확인하지 않았다(로그인은 작업 5에서 사용자가 해 봄).
+- [x] 사용자: `.env.local`에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`을 넣는다.
+  - 결과: 사용자가 채웠다고 알림(2026-12-07). 클로드는 `.env.local`을 읽지 않으므로 확인하지 않았다. 작업 1의 개발 서버와 작업 3의 시험에서 드러난다.
+- [x] 사용자: `submitter` 값(학번 끝 4자리와 이름)을 대화로 알려 준다. 작업 1의 바닥글에 필요하다.
+  - 결과: 받았다(2026-12-07). 값은 이 문서에 적지 않는다(`CLAUDE.md` 6절).
 - 확인: `git log -1 --oneline`에 TEST-PLAN 커밋이 보임
 
 ## 5. 1단계: 기본 흐름(브랜치 `feat/basic-flow`)
@@ -117,7 +121,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 **파일:** `package.json`, `app/layout.tsx`, `app/page.tsx`, `vitest.config.ts`, `.env.example`, `.claude/commands/secret-check.md`
 
 - [ ] `create-next-app`으로 Next.js 16, TypeScript, App Router 앱을 만든다. Tailwind는 고르지 않는다(DESIGN 3.1 「CSS는 직접 씀」).
-- [ ] Vitest를 더하고, `npm test`는 `tests/unit`만, `npm run test:db`는 `tests/db`만 돌게 한다. `tests/db`는 `.env.local`을 읽는다(방법은 구현자 재량).
+- [ ] Vitest를 더하고 명령 4개를 둔다(TEST-PLAN 2절): `npm test`는 `tests/unit`, `npm run test:db:anon`은 `tests/db/anon`, `npm run test:db`는 그 밖의 `tests/db`(`*.slow.test.ts` 제외), `npm run test:db:slow`는 `*.slow.test.ts`. `tests/db`는 `.env.local`을 읽는다(방법은 구현자 재량).
 - [ ] 바닥글에 `build-sha`(`NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` 앞 7자리, 없으면 `local`)와 `submitter`를 모든 화면에 둔다.
 - [ ] `.claude/commands/secret-check.md`: `CLAUDE.md` 6절의 두 검사를 돌려 개수만 보이는 명령어(3.2절 7번)
 - 확인: `npm run build` 성공. `npm run dev`로 `/`를 열면 바닥글에 `local`과 `submitter` 값이 보임
