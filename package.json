@@ -1,0 +1,26 @@
+{
+  "name": "quiz-contest",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "vitest run tests/unit --passWithNoTests",
+    "test:db:anon": "vitest run tests/db/anon --passWithNoTests",
+    "test:db": "vitest run tests/db --exclude \"tests/db/anon/**\" --exclude \"**/*.slow.test.ts\" --passWithNoTests",
+    "test:db:slow": "vitest run .slow.test.ts --passWithNoTests"
+  },
+  "dependencies": {
+    "next": "16.5.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  }
+}

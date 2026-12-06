@@ -120,11 +120,14 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `package.json`, `app/layout.tsx`, `app/page.tsx`, `vitest.config.ts`, `.env.example`, `.claude/commands/secret-check.md`
 
-- [ ] `create-next-app`으로 Next.js 16, TypeScript, App Router 앱을 만든다. Tailwind는 고르지 않는다(DESIGN 3.1 「CSS는 직접 씀」).
-- [ ] Vitest를 더하고 명령 4개를 둔다(TEST-PLAN 2절): `npm test`는 `tests/unit`, `npm run test:db:anon`은 `tests/db/anon`, `npm run test:db`는 그 밖의 `tests/db`(`*.slow.test.ts` 제외), `npm run test:db:slow`는 `*.slow.test.ts`. `tests/db`는 `.env.local`을 읽는다(방법은 구현자 재량).
-- [ ] 바닥글에 `build-sha`(`NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` 앞 7자리, 없으면 `local`)와 `submitter`를 모든 화면에 둔다.
-- [ ] `.claude/commands/secret-check.md`: `CLAUDE.md` 6절의 두 검사를 돌려 개수만 보이는 명령어(3.2절 7번)
+- [x] `create-next-app`으로 Next.js 16, TypeScript, App Router 앱을 만든다. Tailwind는 고르지 않는다(DESIGN 3.1 「CSS는 직접 씀」).
+  - 결과: Next.js 16.5.0, React 19.3.1. 저장소에 `CLAUDE.md`, `.claude/`가 있어 임시 폴더에 만든 뒤 옮겼다. 템플릿이 켠 `cacheComponents`, `partialPrefetching`은 껐다(쿠키 세션을 읽는 화면마다 Suspense 경계가 필요해져서, 구현자 재량). 글꼴과 ESLint는 넣지 않았다.
+- [x] Vitest를 더하고 명령 4개를 둔다(TEST-PLAN 2절): `npm test`는 `tests/unit`, `npm run test:db:anon`은 `tests/db/anon`, `npm run test:db`는 그 밖의 `tests/db`(`*.slow.test.ts` 제외), `npm run test:db:slow`는 `*.slow.test.ts`. `tests/db`는 `.env.local`을 읽는다(방법은 구현자 재량).
+  - 결과: Vitest 5.1.2. Vitest가 `@types/node` 22 이상을 요구해 `^20`을 `^24`로 올렸다(Node 24.19.0). `.env.local`은 `vitest.config.ts`에서 `process.loadEnvFile`로 읽는다. 네 곳에 임시 시험 파일을 하나씩 두고 돌려 명령마다 자기 파일 하나만 도는 것을 확인한 뒤 지웠다.
+- [x] 바닥글에 `build-sha`(`NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` 앞 7자리, 없으면 `local`)와 `submitter`를 모든 화면에 둔다.
+- [x] `.claude/commands/secret-check.md`: `CLAUDE.md` 6절의 두 검사를 돌려 개수만 보이는 명령어(3.2절 7번)
 - 확인: `npm run build` 성공. `npm run dev`로 `/`를 열면 바닥글에 `local`과 `submitter` 값이 보임
+  - 결과(2026-12-07): `npm run build` 성공, `npm test` 종료 코드 0(시험 파일 없음). 개발 서버의 `/`에서 `build-sha`는 `local`, `submitter` 표지가 하나씩 있음. 배포에서 커밋 번호가 들어가는지는 작업 10에서 본다.
 
 ### 작업 2: 테이블 마이그레이션과 「바꾸기 전」 확인
 
