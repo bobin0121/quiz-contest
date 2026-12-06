@@ -112,12 +112,12 @@ qz_questions
   id             uuid  PK default gen_random_uuid()
   contest_id     uuid  not null, qz_contests(id) 참조(on delete cascade)
   body           text  not null, 1~1,000자
-  choices        text[] not null, check (array_length(choices,1) = 4)
+  choices        text[] not null, check (array_length(choices,1) = 4), 각 선택지 1~200자
   correct_choice int   not null, check (correct_choice between 1 and 4)  ← 섞기 전 번호
   approved       boolean not null default false
-  criterion      text  not null default ''   ← 판단 기준(D-10)
-  evidence       text  not null default ''   ← 근거 문장(D-10)
-  evidence_source text not null default ''   ← 근거의 출처(D-10)
+  criterion      text  not null default '', 500자 이하     ← 판단 기준(D-10)
+  evidence       text  not null default '', 1,000자 이하   ← 근거 문장(D-10)
+  evidence_source text not null default '', 200자 이하    ← 근거의 출처(D-10)
   origin         text  not null default 'manual', check (origin in ('manual','ai'))
   created_at     timestamptz default now()
 
@@ -144,6 +144,7 @@ qz_responses
 - 답하지 않은 문항은 `qz_responses`에 행을 만들지 않는다(D-08-b).
 - 2.7.3항에 없는 열을 더했으므로 `README.md`에 더한 열을 적는다(2.7.2항).
 - 글자 수 상한은 설계자 판단이다(PRD 8.2 「길이에 상한」).
+  - 선택지, 판단 기준, 근거 문장, 근거의 출처의 상한은 초안(`dd0beb2`)에서 빠뜨렸다가 더했다(사용자 결정 2026-12-07). 같은 값을 테이블 제약, DB 함수(4.5), AI 응답 검사(6.4)에 모두 쓴다.
 
 ### 4.2 관계
 
@@ -199,8 +200,8 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 | `qz_update_contest_times(p_contest, p_starts, p_ends)` | authenticated | 주인만, 저장된 `starts_at > now()`일 때만. 새 값도 `p_starts >= now()`와 길이 조건 | D-24 |
 | `qz_save_source(p_contest, p_text)` | authenticated | 주인만, 시작 전만, 앞뒤 공백 뺀 글이 비어 있으면 거부 | D-09, D-09-b |
 | `qz_contest_source(p_contest)` | authenticated | 주인만 자료를 돌려줌 | 4.6 |
-| `qz_save_question(p_contest, p_body, p_choices, p_correct, p_criterion, p_evidence, p_evidence_source, p_origin)` | authenticated | 주인만, 시작 전만. `approved = false`로 새 초안을 만듦. 형식(선택지 4개, 정답 1~4, 글자 수)만 검사하고 승인 조건은 검사하지 않음 | 2.2절 2번, 2.6.4항 |
-| `qz_update_question(p_question, …같은 칸)` | authenticated | 주인만, 시작 전만, 승인하지 않은 문항만 | D-12 |
+| `qz_save_question(p_contest, p_body, p_choices, p_correct, p_criterion, p_evidence, p_evidence_source, p_origin)` | authenticated | 주인만, 시작 전만. `approved = false`로 새 초안을 만듦. 형식(선택지 4개, 정답 1~4, 글자 수: 본문 1~1,000자, 선택지 각 1~200자, 판단 기준 500자, 근거 문장 1,000자, 근거의 출처 200자 이하)만 검사하고 승인 조건은 검사하지 않음 | 2.2절 2번, 2.6.4항 |
+| `qz_update_question(p_question, …같은 칸)` | authenticated | 주인만, 시작 전만, 승인하지 않은 문항만. 형식 검사는 `qz_save_question`과 같음 | D-12 |
 | `qz_delete_question(p_question)` | authenticated | 주인만, 시작 전만 | D-12 |
 | `qz_approve_question(p_question)` | authenticated | 주인만, 시작 전만, 아직 승인하지 않은 것만, 아래 승인 조건 4가지 | 2.5절 3번 |
 | `qz_unapprove_question(p_question)` | authenticated | 주인만, 시작 전만, 승인한 것만 | D-12 |
@@ -346,7 +347,7 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 2. `qz_contest_source`로 저장된 자료를 다시 읽는다. 이 글로만 AI를 부른다.
 3. 오픈라우터 `chat/completions`를 `fetch`로 부른다. 모델은 `OPENROUTER_MODEL`. 응답은 JSON 배열 하나만 내라고 요청한다. 초안 3개, 각각 본문, 선택지 4개, 정답 번호, 자료에서 그대로 따온 근거 문장(D-03).
 4. 시간 제한을 둔다(`AbortController`). 값은 Vercel 함수의 최대 실행 시간보다 짧게 잡는다. Vercel의 실제 제한 시간은 확인하지 않음. 배포 뒤에 확인한다(전역 `CLAUDE.md` 5절).
-5. 응답을 검사한다: 배열, 원소마다 본문 1~1,000자, 선택지 4개, 정답 1~4. 하나라도 맞지 않으면 전체를 실패로 본다(H-09). 이 검사는 순수 함수로 두고 Vitest로 시험한다.
+5. 응답을 검사한다: 배열, 원소마다 본문 1~1,000자, 선택지 4개(각 1~200자), 정답 1~4, 근거 문장 1,000자 이하(4.1과 같은 값). 하나라도 맞지 않으면 전체를 실패로 본다(H-09). 이 검사는 순수 함수로 두고 Vitest로 시험한다.
 6. 통과한 초안을 `qz_save_question(…, p_origin => 'ai')`로 저장한다. 판단 기준과 근거의 출처는 비워 둔다(D-03). 승인할 때 4.5의 조건이 그대로 걸린다.
 7. 네트워크 오류, 시간 초과, 오픈라우터의 오류 응답, 형식 오류는 모두 「실패: AI 초안을 만들지 못했습니다. 아래 칸에 문항을 직접 넣어 주세요.」로 알린다(2.5절 2번, 2.6.4항). 오류 원문과 키는 화면과 로그에 남기지 않는다.
 

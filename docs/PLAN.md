@@ -202,6 +202,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 근거 문장이 자료에 없음 → 거부. 자료에 줄바꿈이 있고 근거 문장은 한 칸 띄어 쓴 경우 → 승인됨(D-11)
   - 본문에 「가장」이 있고 판단 기준이 공백뿐 → 거부
   - 선택지가 앞뒤 공백을 빼면 같음 → 거부. 근거의 출처가 비었음 → 거부. 자료가 비었음 → 거부
+  - `qz_save_question`에 선택지 201자, 판단 기준 501자, 근거 문장 1,001자, 근거의 출처 201자 → 각각 거부. 200자, 500자, 1,000자, 200자는 저장됨(DESIGN 4.1)
   - `player1`, `setter2`가 `qz_questions` `select=correct_choice` → 빈 배열. `setter1` → 자기 대회 문항만
   - `setter1`의 `qz_contest_source`는 자료를 받고, `setter2`, `player1`은 `QZ_BLOCKED`
   - 느린 시험: 시작 시각(60초 뒤)이 지나면 `qz_save_source`, `qz_save_question`, `qz_approve_question` → `QZ_BLOCKED`
@@ -286,7 +287,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `lib/ai/drafts.ts`, `lib/ai/openrouter.ts`, `tests/unit/drafts.test.ts`, `app/contests/[id]/actions.ts`
 
-- [ ] 시험을 먼저 쓴다(`drafts.test.ts`): 정상 배열 3개 → 3개. 선택지 3개인 원소가 하나라도 있음 → `null`. 정답 5 → `null`. JSON이 아님 → `null`. 본문이 1,001자 → `null`
+- [ ] 시험을 먼저 쓴다(`drafts.test.ts`): 정상 배열 3개 → 3개. 선택지 3개인 원소가 하나라도 있음 → `null`. 정답 5 → `null`. JSON이 아님 → `null`. 본문이 1,001자 → `null`. 선택지가 201자 → `null`. 근거 문장이 1,001자 → `null`
 - [ ] `requestDrafts`: DESIGN 6.4의 3~5번. 시간 제한 값은 Vercel 함수 제한보다 짧게. 모델은 오픈라우터로 실제로 불러 본 뒤 정하고 사용자에게 알린다(D-02)
 - [ ] 서버 액션: DESIGN 6.4의 1, 2, 6, 7번. 자료가 없으면 부르지 않고 「실패: 자료를 먼저 넣어 주세요.」
 - 확인: `npm test` 통과. 로컬에서 성공하면 초안 카드 3개가 생김. 키를 틀리게 한 실행(`OPENROUTER_API_KEY=invalid npm run dev`)에서 「실패: AI 초안을 만들지 못했습니다. 아래 칸에 문항을 직접 넣어 주세요.」가 보이고, 서버 로그에 키가 없음
