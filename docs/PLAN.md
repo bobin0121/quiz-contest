@@ -133,10 +133,14 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `supabase/migrations/<시각>_qz_tables.sql`
 
-- [ ] DESIGN 4.1의 테이블 5개와 제약을 쓴다. 이 파일에는 권한과 RLS를 넣지 않는다.
-- [ ] Supabase MCP `apply_migration`으로 적용한다. 거절되면 DESIGN 7절대로 사용자가 SQL Editor에서 실행한다.
-- [ ] **대화 화면 A-0**(8절): Supabase MCP `execute_sql`로 `qz_` 테이블의 RLS 상태(`pg_class.relrowsecurity`)와 테이블 권한(`information_schema.role_table_grants`)을 조회한다. `anon`이 기본 권한을 모두 받은 것이 보여야 한다. 사용자에게 캡처를 알린다.
+- [x] DESIGN 4.1의 테이블 5개와 제약을 쓴다. 이 파일에는 권한과 RLS를 넣지 않는다.
+  - 결과: `supabase/migrations/20261207020309_qz_tables.sql`. 선택지는 원소가 null이면 글자 수 검사를 통과하므로 `coalesce`로 막고, 배열의 차원과 시작 번호도 검사한다(구현자 재량).
+- [x] Supabase MCP `apply_migration`으로 적용한다. 거절되면 DESIGN 7절대로 사용자가 SQL Editor에서 실행한다.
+  - 결과(2026-12-07): `apply_migration`(이름 `qz_tables`)이 `{"success":true}`를 돌려줌.
+- [x] **대화 화면 A-0**(8절): Supabase MCP `execute_sql`로 `qz_` 테이블의 RLS 상태(`pg_class.relrowsecurity`)와 테이블 권한(`information_schema.role_table_grants`)을 조회한다. `anon`이 기본 권한을 모두 받은 것이 보여야 한다. 사용자에게 캡처를 알린다.
+  - 결과: 5개 모두 `rls_enabled: false`. `anon`, `authenticated`가 5개 테이블 모두에 `DELETE, INSERT, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE`를 받음.
 - 확인: `list_tables`(verbose)에 5개 테이블과 열이 DESIGN 4.1과 같게 나옴
+  - 결과: 5개 테이블, 열, 기본값, 검사 제약, 기본 키, 외래 키가 DESIGN 4.1과 같음. 행은 모두 0개. MCP가 「RLS가 꺼져 있음」 경고를 냄(작업 3에서 켬).
 
 ### 작업 3: 접근 설정 마이그레이션(대화 화면 B, A)
 
