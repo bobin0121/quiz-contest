@@ -47,3 +47,15 @@ body {
   color: #555;
   font-size: 0.875rem;
 }
+
+.card {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.question-body {
+  font-weight: 600;
+  white-space: pre-wrap;
+}

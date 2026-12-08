@@ -2,10 +2,12 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
+import { OwnerPanel, type SetterQuestion } from "./OwnerPanel";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // 대회 화면(DESIGN 6.2). 대회 정보는 외부인도 본다(공고 2.1절).
+// 그릴 부분은 서버에서 qz_my_contest_state로 정한다.
 export default async function ContestPage({ params }: PageProps<"/contests/[id]">) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
@@ -18,6 +20,24 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
     .maybeSingle();
   if (!contest) notFound();
 
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  let state = "outsider";
+  if (user) {
+    const { data } = await supabase.rpc("qz_my_contest_state", { p_contest: id });
+    if (typeof data === "string") state = data;
+  }
+
+  let owner: { source: string; questions: SetterQuestion[] } | null = null;
+  if (state === "owner") {
+    const [{ data: source }, { data: questions }] = await Promise.all([
+      supabase.rpc("qz_contest_source", { p_contest: id }),
+      supabase.rpc("qz_setter_questions", { p_contest: id }),
+    ]);
+    owner = { source: typeof source === "string" ? source : "", questions: (questions ?? []) as SetterQuestion[] };
+  }
+
   return (
     <main>
       <h1>{contest.title}</h1>
@@ -26,7 +46,11 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
         <br />
         종료 시각: {formatKst(contest.ends_at)}
       </p>
-      <p data-testid="result" aria-live="polite"></p>
+      {owner ? (
+        <OwnerPanel contestId={id} source={owner.source} questions={owner.questions} />
+      ) : (
+        <p data-testid="result" aria-live="polite"></p>
+      )}
     </main>
   );
 }

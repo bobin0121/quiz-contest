@@ -216,8 +216,10 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `supabase/migrations/<시각>_qz_question_fns.sql`, `app/contests/[id]/page.tsx`, `app/contests/[id]/actions.ts`, `tests/db/question.test.ts`
 
-- [ ] 함수 `qz_save_source`, `qz_contest_source`, `qz_save_question`, `qz_approve_question`, `qz_setter_questions`
-- [ ] 시험을 먼저 쓴다(`question.test.ts`)
+- [x] 함수 `qz_save_source`, `qz_contest_source`, `qz_save_question`, `qz_approve_question`, `qz_setter_questions`
+  - 결과(2026-12-08): `supabase/migrations/20261208153051_qz_question_fns.sql`을 Supabase MCP로 적용. 공통 도우미 `qz_squeeze`(공백 정리), `qz_require_owner`(주인, 시작 전 검사)는 실행 권한을 주지 않음.
+- [x] 시험을 먼저 쓴다(`question.test.ts`)
+  - 결과(2026-12-08): 외부인 시험 `tests/db/anon/question.test.ts`(함수 5개 모두 42501)를 클로드가 돌려 통과. `question.test.ts`, `question.slow.test.ts`는 사용자가 돌릴 차례(작업 9 뒤 한 번에).
   - `setter2`가 `setter1` 대회에 `qz_save_question`, `qz_approve_question` → `QZ_BLOCKED`
   - 근거 문장이 자료에 없음 → 거부. 자료에 줄바꿈이 있고 근거 문장은 한 칸 띄어 쓴 경우 → 승인됨(D-11)
   - 본문에 「가장」이 있고 판단 기준이 공백뿐 → 거부
@@ -226,8 +228,9 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - `player1`, `setter2`가 `qz_questions` `select=correct_choice` → 빈 배열. `setter1` → 자기 대회 문항만
   - `setter1`의 `qz_contest_source`는 자료를 받고, `setter2`, `player1`은 `QZ_BLOCKED`
   - 느린 시험: 시작 시각(60초 뒤)이 지나면 `qz_save_source`, `qz_save_question`, `qz_approve_question` → `QZ_BLOCKED`
-- [ ] 주인 부분: `source-text`, `source-save`, 문항 양식 하나(DESIGN 6.6의 표지), 초안 카드(본문 글자와 `question-approve`가 한 카드 안), 승인한 문항 카드(승인 단추 없음)
+- [x] 주인 부분: `source-text`, `source-save`, 문항 양식 하나(DESIGN 6.6의 표지), 초안 카드(본문 글자와 `question-approve`가 한 카드 안), 승인한 문항 카드(승인 단추 없음)
 - 확인: `npm run test:db -- question` 통과
+  - 결과(2026-12-08): 출제자1로 로그인된 브라우저 창에서 클로드가 자료 저장, 문항 저장 2건, 승인을 눌러 봄. 「가장」이 있고 판단 기준이 빈 초안은 「막힘: 최상급 표현이 든 문항은 판단 기준을 적어야 합니다.」, 조건을 지킨 초안은 「저장: 문항을 승인했습니다.」 뒤 승인 단추가 없는 카드로 옮겨짐. `result`는 1개, 콘솔 오류 없음. `npm run test:db -- question`은 아직 돌리지 않음.
 
 ### 작업 8: 응시와 제출
 
