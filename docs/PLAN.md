@@ -165,16 +165,20 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `lib/time.ts`, `lib/result.ts`, `lib/supabase/server.ts`, `tests/unit/time.test.ts`, `tests/unit/result.test.ts`
 
-- [ ] 시험을 먼저 쓴다.
+- [x] 시험을 먼저 쓴다.
   - `parseContestTime('2026-12-15T09:00')` → `'2026-12-15T00:00:00.000Z'`
   - `parseContestTime('2026-12-15T09:00:00+09:00')` → `'2026-12-15T00:00:00.000Z'`
   - `parseContestTime('2026-12-15 09:00')`, `''`, `'abc'` → `null`
   - `formatKst('2026-12-15T00:00:00.000Z')`에 `09:00`이 들어 있음
   - `toBlockedMessage({ message: 'QZ_BLOCKED: 이미 냈음' })` → `'막힘: 이미 냈음'`
   - `toBlockedMessage({ message: 'relation "public.qz_x" does not exist' })`의 결과에 `qz_`가 없음
-- [ ] `TZ=UTC npm test`로 돌려 서버 시간대에 기대지 않음을 본다(Vercel은 UTC, DESIGN 3.3).
-- [ ] `createClient()`는 Context7로 확인한 `@supabase/ssr`의 서버 클라이언트 방식대로 만든다.
+  - 더한 시험: 음수 시간대(`-05:00`, `-00:30`), 자정을 넘는 변환, 없는 날짜(`2026-02-30`, `25:00`, `2026-13-40`) → `null`, 오류가 없을 때의 막힘 문구
+- [x] `TZ=UTC npm test`로 돌려 서버 시간대에 기대지 않음을 본다(Vercel은 UTC, DESIGN 3.3).
+- [x] `createClient()`는 Context7로 확인한 `@supabase/ssr`의 서버 클라이언트 방식대로 만든다.
+  - 결과: `@supabase/ssr` 0.12.7을 설치했다. `getAll`/`setAll` 방식이고, 서버 컴포넌트에서는 쿠키를 쓸 수 없으므로(Next.js 16 `cookies` 문서) `setAll`의 실패를 무시한다. 세션을 갱신하는 프록시는 작업 5에서 붙인다.
+  - Vitest에 `@/` 경로 별칭을 더했다(`vitest.config.mts`).
 - 확인: `npm test` 통과, `TZ=UTC npm test` 통과
+  - 결과(2026-12-08): 둘 다 14건 통과. `TZ=UTC`가 Node에 적용됨을 `getTimezoneOffset()` 0으로 확인. `npx tsc --noEmit`, `npm run build` 성공.
 
 ### 작업 5: 이메일 로그인과 로그아웃
 
