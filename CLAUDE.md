@@ -103,7 +103,8 @@
 - `.env`는 열거나 출력하지 않고, 변수 이름만 쓴다.
 - 커밋 전 검사는 아래 2가지의 개수만 본다. 값은 출력하지 않는다.
   - 까닭: 출력된 키가 파일이나 커밋으로 옮겨질 수 있고, 대화 기록은 고칠 수 없다(4.1절 6번).
-  - 스테이지된 `.env` 파일 수: `git diff --cached --name-only | grep -cE '(^|/)\.env'`
+  - 스테이지된 `.env` 파일 수(`.env.example` 제외): `git diff --cached --name-only | grep -E '(^|/)\.env' | grep -cvE '(^|/)\.env\.example$'`
+    - `.env.example`은 변수 이름만 적은 예시 파일이라 세지 않는다(`.gitignore`의 `!.env.example`). 그 밖의 `.env`로 시작하는 파일은 모두 센다.
   - 키처럼 생긴 줄 수: `git diff --cached | grep -cE 'sk-or-v1-[0-9a-f]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{20,}'`
   - 패턴은 접두사 뒤에 긴 값이 붙은 것만 찾으므로, 이 CLAUDE.md의 패턴 글자에는 걸리지 않는다.
   - 둘 중 하나라도 1 이상이면 커밋하지 말고 사용자에게 알린다.

@@ -1,0 +1,98 @@
+// 2026-12-08 15:30 KST
+"use server";
+
+import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import { toBlockedMessage } from "@/lib/result";
+import type { ResultState } from "@/app/actions";
+
+function text(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+// 서버 코드가 로그인과 주인 여부를 먼저 본다. 최종 판정은 DB 함수가 한다(DESIGN 2절, 6.3).
+async function ownerError(supabase: SupabaseClient, contestId: string): Promise<string | null> {
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return "막힘: 로그인하지 않았습니다.";
+  const { data } = await supabase.from("qz_contests").select("setter_id").eq("id", contestId).maybeSingle();
+  if (!data) return "막힘: 없는 대회입니다.";
+  if (data.setter_id !== user.id) return "막힘: 자기가 만든 대회만 고칠 수 있습니다.";
+  return null;
+}
+
+// 대회 화면의 주인 부분에 있는 양식이 모두 이 액션을 쓴다. 그래서 result가 한 곳에만 있다(DESIGN 6.2).
+export async function ownerAction(_prev: ResultState, formData: FormData): Promise<ResultState> {
+  const contestId = text(formData, "contest");
+  const supabase = await createClient();
+  const denied = await ownerError(supabase, contestId);
+  if (denied) return { result: denied };
+
+  const intent = text(formData, "intent");
+  let error: { message?: string } | null = null;
+  let done = "";
+
+  if (intent === "source") {
+    ({ error } = await supabase.rpc("qz_save_source", { p_contest: contestId, p_text: text(formData, "source") }));
+    done = "저장: 자료를 저장했습니다.";
+  } else if (intent === "question") {
+    ({ error } = await supabase.rpc("qz_save_question", {
+      p_contest: contestId,
+      p_body: text(formData, "body"),
+      p_choices: [1, 2, 3, 4].map((i) => text(formData, `choice${i}`)),
+      p_correct: Number(text(formData, "correct")),
+      p_criterion: text(formData, "criterion"),
+      p_evidence: text(formData, "evidence"),
+      p_evidence_source: text(formData, "evidenceSource"),
+      p_origin: "manual",
+    }));
+    done = "저장: 문항을 초안으로 저장했습니다.";
+  } else if (intent === "approve") {
+    ({ error } = await supabase.rpc("qz_approve_question", { p_question: text(formData, "question") }));
+    done = "저장: 문항을 승인했습니다.";
+  } else {
+    return { result: "막힘: 알 수 없는 요청입니다." };
+  }
+
+  if (error) return { result: toBlockedMessage(error) };
+  revalidatePath(`/contests/${contestId}`);
+  return { result: done };
+}
+
+// 응시 시작과 제출(DESIGN 6.3). 시각, 점수, 지각 여부는 DB 함수가 정한다(2.2절 5, 6번).
+export async function playerAction(_prev: ResultState, formData: FormData): Promise<ResultState> {
+  const contestId = text(formData, "contest");
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { result: "막힘: 로그인하지 않았습니다." };
+
+  const intent = text(formData, "intent");
+  if (intent === "start") {
+    const { data: profile } = await supabase.from("qz_profiles").select("role").eq("user_id", user.id).maybeSingle();
+    if (profile?.role !== "player") return { result: "막힘: 응시자만 응시할 수 있습니다." };
+    const { error } = await supabase.rpc("qz_start_attempt", { p_contest: contestId });
+    if (error) return { result: toBlockedMessage(error) };
+    revalidatePath(`/contests/${contestId}`);
+    return { result: "저장: 응시를 시작했습니다. 제한 시간은 5분입니다." };
+  }
+
+  if (intent === "submit") {
+    // 라디오 이름은 q:<문항 id>, 값은 섞기 전 선택지 번호다. 고르지 않은 문항은 보내지 않는다.
+    const answers: { q: string; c: number }[] = [];
+    for (const [key, value] of formData.entries()) {
+      if (key.startsWith("q:") && typeof value === "string") answers.push({ q: key.slice(2), c: Number(value) });
+    }
+    const { data, error } = await supabase.rpc("qz_submit_attempt", { p_contest: contestId, p_answers: answers });
+    if (error) return { result: toBlockedMessage(error) };
+    revalidatePath(`/contests/${contestId}`);
+    if (data === "late") return { result: "지각: 제한 시간 5분이 지나 0점으로 기록했습니다." };
+    return { result: "제출: 답안을 냈습니다." };
+  }
+
+  return { result: "막힘: 알 수 없는 요청입니다." };
+}

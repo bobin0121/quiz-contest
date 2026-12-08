@@ -8,3 +8,10 @@
 # 의존성과 빌드 결과(공고 4.1절 4번: zip에서도 뺌)
 node_modules/
 .next/
+
+# Next.js와 TypeScript가 만드는 파일, Vercel 연결 정보
+next-env.d.ts
+*.tsbuildinfo
+.vercel
+# next dev가 저장소 맨 위에 자동으로 만드는 에이전트 안내 파일
+AGENTS.md
