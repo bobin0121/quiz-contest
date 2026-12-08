@@ -118,12 +118,12 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 ### 작업 1: 앱 뼈대, 바닥글, 커스텀 명령어
 
-**파일:** `package.json`, `app/layout.tsx`, `app/page.tsx`, `vitest.config.ts`, `.env.example`, `.claude/commands/secret-check.md`
+**파일:** `package.json`, `app/layout.tsx`, `app/page.tsx`, `vitest.config.mts`, `.env.example`, `.claude/commands/secret-check.md`
 
 - [x] `create-next-app`으로 Next.js 16, TypeScript, App Router 앱을 만든다. Tailwind는 고르지 않는다(DESIGN 3.1 「CSS는 직접 씀」).
   - 결과: Next.js 16.5.0, React 19.3.1. 저장소에 `CLAUDE.md`, `.claude/`가 있어 임시 폴더에 만든 뒤 옮겼다. 템플릿이 켠 `cacheComponents`, `partialPrefetching`은 껐다(쿠키 세션을 읽는 화면마다 Suspense 경계가 필요해져서, 구현자 재량). 글꼴과 ESLint는 넣지 않았다.
 - [x] Vitest를 더하고 명령 4개를 둔다(TEST-PLAN 2절): `npm test`는 `tests/unit`, `npm run test:db:anon`은 `tests/db/anon`, `npm run test:db`는 그 밖의 `tests/db`(`*.slow.test.ts` 제외), `npm run test:db:slow`는 `*.slow.test.ts`. `tests/db`는 `.env.local`을 읽는다(방법은 구현자 재량).
-  - 결과: Vitest 5.1.2. Vitest가 `@types/node` 22 이상을 요구해 `^20`을 `^24`로 올렸다(Node 24.19.0). `.env.local`은 `vitest.config.ts`에서 `process.loadEnvFile`로 읽는다. 네 곳에 임시 시험 파일을 하나씩 두고 돌려 명령마다 자기 파일 하나만 도는 것을 확인한 뒤 지웠다.
+  - 결과: Vitest 5.1.2. Vitest가 `@types/node` 22 이상을 요구해 `^20`을 `^24`로 올렸다(Node 24.19.0). `.env.local`은 `vitest.config.mts`에서 `process.loadEnvFile`로 읽는다. 네 곳에 임시 시험 파일을 하나씩 두고 돌려 명령마다 자기 파일 하나만 도는 것을 확인한 뒤 지웠다.
 - [x] 바닥글에 `build-sha`(`NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA` 앞 7자리, 없으면 `local`)와 `submitter`를 모든 화면에 둔다.
 - [x] `.claude/commands/secret-check.md`: `CLAUDE.md` 6절의 두 검사를 돌려 개수만 보이는 명령어(3.2절 7번)
 - 확인: `npm run build` 성공. `npm run dev`로 `/`를 열면 바닥글에 `local`과 `submitter` 값이 보임
@@ -146,10 +146,15 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `supabase/migrations/<시각>_qz_access.sql`, `tests/db/helpers.ts`, `tests/db/access.test.ts`
 
-- [ ] DESIGN 4.3의 1~4번과 4.4의 열 권한, 정책을 쓴다. 함수 권한(4.3의 5, 6번)은 함수를 만드는 각 마이그레이션에 넣는다.
-- [ ] **대화 화면 B**: 클로드가 Supabase MCP `apply_migration`으로 이 파일을 적용한다. 사용자에게 캡처를 알린다.
-- [ ] **대화 화면 A**: 작업 2와 같은 조회에 `pg_policies`와 `information_schema.column_privileges`를 더해 다시 조회한다. 사용자에게 캡처를 알린다.
-- [ ] 시험 `access.test.ts`(테이블이 비어 있어도 되는 것만)
+- [x] DESIGN 4.3의 1~4번과 4.4의 열 권한, 정책을 쓴다. 함수 권한(4.3의 5, 6번)은 함수를 만드는 각 마이그레이션에 넣는다.
+  - 결과: `supabase/migrations/20261207020652_qz_access.sql`
+- [x] **대화 화면 B**: 클로드가 Supabase MCP `apply_migration`으로 이 파일을 적용한다. 사용자에게 캡처를 알린다.
+  - 결과(2026-12-07): `apply_migration`(이름 `qz_access`)이 `{"success":true}`를 돌려줌.
+- [x] **대화 화면 A**: 작업 2와 같은 조회에 `pg_policies`와 `information_schema.column_privileges`를 더해 다시 조회한다. 사용자에게 캡처를 알린다.
+  - 결과: 5개 모두 `rls_enabled: true`. 테이블 단위 권한은 `qz_questions`의 `authenticated` `SELECT`만 남음. 열 권한과 정책 5개가 DESIGN 4.4와 같음. 쓰기 권한과 쓰기 정책은 없음.
+- [x] 시험 `access.test.ts`(테이블이 비어 있어도 되는 것만)
+  - 외부인 시험은 `tests/db/anon/access.test.ts`, 로그인 시험은 `tests/db/access.test.ts`로 나눔(TEST-PLAN 2절)
+  - 결과(2026-12-08): 외부인 시험 5건 통과(클로드 실행, 대조 시험 포함). 로그인 시험 2건 통과(사용자가 `npm.cmd run test:db`로 실행). `@supabase/supabase-js`를 설치했다. PowerShell 실행 정책이 `npm.ps1`을 막으므로 사용자 터미널에서는 `npm.cmd`를 쓴다.
   - `anonClient()`로 `qz_questions` `select=*` → 권한 오류(코드 `42501`)
   - `anonClient()`로 `qz_contests` `select=source_text` → 오류
   - `anonClient()`로 `qz_profiles` `insert` → 오류
