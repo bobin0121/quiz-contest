@@ -144,6 +144,21 @@ describe("승인 조건(2.5절 3번)", () => {
     expect((await setter1.rpc("qz_approve_question", { p_question: id })).error?.message).toMatch(BLOCKED);
   });
 
+  test("승인한 문항의 근거 문장이 빠지는 자료 변경은 막힘, 같은 자료나 근거를 담은 자료는 저장됨(사용자 결정 2026-12-08)", async () => {
+    const id = await createContest(setter1, "시험 대회(자료 변경)");
+    expect((await setter1.rpc("qz_save_source", { p_contest: id, p_text: SOURCE })).error).toBeNull();
+    const qid = await saveOk(question(id));
+    expect((await setter1.rpc("qz_approve_question", { p_question: qid })).error).toBeNull();
+
+    const dropped = await setter1.rpc("qz_save_source", { p_contest: id, p_text: "시청은 강 북쪽에 있다." });
+    expect(dropped.error?.message).toMatch(BLOCKED);
+    expect((await setter1.rpc("qz_contest_source", { p_contest: id })).data).toBe(SOURCE);
+
+    expect((await setter1.rpc("qz_save_source", { p_contest: id, p_text: SOURCE })).error).toBeNull();
+    const kept = `${SOURCE}\n덧붙인 문장이다.`;
+    expect((await setter1.rpc("qz_save_source", { p_contest: id, p_text: kept })).error).toBeNull();
+  });
+
   test("공백뿐인 자료는 저장이 막힘", async () => {
     const { error } = await setter1.rpc("qz_save_source", { p_contest: emptyContestId, p_text: " \n " });
     expect(error?.message).toMatch(BLOCKED);

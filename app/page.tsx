@@ -28,6 +28,8 @@ export default async function Home() {
       <h1>공정한 퀴즈 대회</h1>
       {user ? null : <LoginForm />}
       {isSetter ? <ContestForm /> : null}
+      {/* 로그인한 응시자의 첫 화면에도 result를 하나 둔다(DESIGN 6.6 「각 화면에 하나」). */}
+      {user && !isSetter ? <p data-testid="result" aria-live="polite"></p> : null}
       <section>
         <h2>대회 목록</h2>
         {contests && contests.length > 0 ? (

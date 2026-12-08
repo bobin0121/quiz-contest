@@ -198,7 +198,7 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 | `qz_choose_role(p_role, p_display_name)` | authenticated | 프로필이 없을 때만 `user_id = auth.uid()`로 한 행을 만듦. 이미 있으면 거부. 역할은 두 값만, 이름은 1~30자 | 2.1절, D-04, D-05 |
 | `qz_create_contest(p_title, p_starts, p_ends)` | authenticated | 출제자만. `setter_id = auth.uid()`. `p_starts >= now()`(PRD H-03, H-21. 여유 시간은 두지 않음, 설계자 판단), 길이 6분~24시간 | 2.2절 1, 3번 |
 | `qz_update_contest_times(p_contest, p_starts, p_ends)` | authenticated | 주인만, 저장된 `starts_at > now()`일 때만. 새 값도 `p_starts >= now()`와 길이 조건 | D-24 |
-| `qz_save_source(p_contest, p_text)` | authenticated | 주인만, 시작 전만, 앞뒤 공백 뺀 글이 비어 있으면 거부 | D-09, D-09-b |
+| `qz_save_source(p_contest, p_text)` | authenticated | 주인만, 시작 전만, 앞뒤 공백 뺀 글이 비어 있으면 거부. 승인한 문항의 근거 문장이 새 자료에 모두 들어 있어야 함(비교는 승인 조건 2와 같음, 같은 자료를 다시 저장하면 통과, 사용자 결정 2026-12-08) | D-09, D-09-b |
 | `qz_contest_source(p_contest)` | authenticated | 주인만 자료를 돌려줌 | 4.6 |
 | `qz_save_question(p_contest, p_body, p_choices, p_correct, p_criterion, p_evidence, p_evidence_source, p_origin)` | authenticated | 주인만, 시작 전만. `approved = false`로 새 초안을 만듦. 형식(선택지 4개, 정답 1~4, 글자 수: 본문 1~1,000자, 선택지 각 1~200자, 판단 기준 500자, 근거 문장 1,000자, 근거의 출처 200자 이하)만 검사하고 승인 조건은 검사하지 않음 | 2.2절 2번, 2.6.4항 |
 | `qz_update_question(p_question, …같은 칸)` | authenticated | 주인만, 시작 전만, 승인하지 않은 문항만. 형식 검사는 `qz_save_question`과 같음 | D-12 |
