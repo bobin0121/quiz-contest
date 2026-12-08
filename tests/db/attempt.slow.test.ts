@@ -3,7 +3,7 @@
 // 사용자가 자기 터미널에서 `npm.cmd run test:db:slow -- attempt`로 실행한다.
 import { expect, test } from "vitest";
 import { contestWithQuestions, waitUntil } from "./fixtures";
-import { signIn } from "./helpers";
+import { anonClient, signIn } from "./helpers";
 
 test(
   "제한 시간이 지나도 문항을 받고, 그 뒤 제출은 late와 0점",
@@ -35,6 +35,11 @@ test(
 
     const { data: attempt } = await player2.from("qz_attempts").select("score").eq("contest_id", contest.id).single();
     expect(attempt?.score).toBe(0);
+
+    // 지각 제출은 순위표에 없다(2.3절 4번, 작업 9).
+    const { data: board, error: boardError } = await anonClient().rpc("qz_leaderboard", { p_contest: contest.id });
+    expect(boardError).toBeNull();
+    expect(board).toEqual([]);
   },
   420_000,
 );

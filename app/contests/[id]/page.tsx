@@ -5,6 +5,8 @@ import { formatKst } from "@/lib/time";
 import { OwnerPanel, type SetterQuestion } from "./OwnerPanel";
 import { PlayerPanel, type AttemptQuestion } from "./PlayerPanel";
 
+type LeaderboardRow = { rank: number; display_name: string; score: number; elapsed: number };
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // 대회 화면(DESIGN 6.2). 대회 정보는 외부인도 본다(공고 2.1절).
@@ -47,6 +49,10 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
   }
   const isPlayerSide = state === "ready" || state === "attempting" || state === "submitted";
 
+  // 순위표는 외부인을 포함해 모두에게 보인다(2.3절 4번). 제한 시간 안에 낸 응시만 함수가 돌려준다.
+  const { data: board } = await supabase.rpc("qz_leaderboard", { p_contest: id });
+  const leaderboard = (board ?? []) as LeaderboardRow[];
+
   return (
     <main>
       <h1>{contest.title}</h1>
@@ -62,6 +68,30 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
       ) : (
         <p data-testid="result" aria-live="polite"></p>
       )}
+      <section>
+        <h2>순위표</h2>
+        {leaderboard.length === 0 ? <p>제한 시간 안에 낸 답안이 아직 없습니다.</p> : null}
+        <table>
+          <thead>
+            <tr>
+              <th>순위</th>
+              <th>이름</th>
+              <th>점수</th>
+              <th>걸린 시간(초)</th>
+            </tr>
+          </thead>
+          <tbody>
+            {leaderboard.map((row, i) => (
+              <tr key={i} data-testid="leaderboard-row">
+                <td data-testid="rank">{row.rank}</td>
+                <td data-testid="name">{row.display_name}</td>
+                <td data-testid="score">{row.score}</td>
+                <td data-testid="elapsed">{row.elapsed}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </main>
   );
 }

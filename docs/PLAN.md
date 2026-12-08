@@ -259,13 +259,16 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `supabase/migrations/<시각>_qz_leaderboard_fn.sql`, `app/contests/[id]/page.tsx`, `tests/db/leaderboard.test.ts`
 
-- [ ] 함수 `qz_leaderboard`(anon, authenticated 실행)
-- [ ] 시험을 먼저 쓴다
+- [x] 함수 `qz_leaderboard`(anon, authenticated 실행)
+  - 결과(2026-12-08): `supabase/migrations/20261208154152_qz_leaderboard_fn.sql`을 Supabase MCP로 적용. 같은 순위 계산식을 MCP SQL의 가상 값으로 돌려 1, 2, 2, 4가 나옴.
+- [x] 시험을 먼저 쓴다
+  - 결과(2026-12-08): 외부인 시험 `tests/db/anon/leaderboard.test.ts`를 클로드가 돌려 통과. `leaderboard.test.ts`(키, 미제출 빠짐, 순위)와 `attempt.slow.test.ts`에 더한 지각 빠짐 확인은 사용자가 돌릴 차례.
   - `anonClient()`가 부를 수 있음
   - 결과 행의 키가 정확히 `rank`, `display_name`, `score`, `elapsed`
   - 작업 8의 지각 응시가 없음. 미제출 응시가 없음
-- [ ] 대회 화면 순위표: `leaderboard-row` 안에 `rank`, `name`, `score`, `elapsed`(숫자만)
+- [x] 대회 화면 순위표: `leaderboard-row` 안에 `rank`, `name`, `score`, `elapsed`(숫자만)
 - 확인: `npm run test:db -- leaderboard` 통과
+  - 결과(2026-12-08): 쿠키를 빼고 연 대회 화면(외부인)에 대회 정보, `result` 1개, 순위표만 보이고 주인 부분은 없음. `npm run test:db -- leaderboard`는 아직 돌리지 않음.
 
 ### 작업 10: 1단계 배포와 Playwright 시험(대화 화면 C-1)
 
