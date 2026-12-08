@@ -184,11 +184,14 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `app/page.tsx`, `app/actions.ts`, `app/layout.tsx`, `.claude/skills/qz-rule-test/SKILL.md`
 
-- [ ] 로그인하지 않았을 때 `/`에 `login-email`, `login-password`, `login-submit`과 `result`를 둔다. 로그인했으면 머리글에 `logout`을 둔다.
-- [ ] 실패하면 「막힘: 이메일 또는 비밀번호가 맞지 않습니다.」
-- [ ] 채점용 계정 5개의 `qz_profiles` 행(공고 4.2절 1번 표의 표시 이름, 출제자 2개는 `setter`, 응시자 3개는 `player`)을 Supabase MCP SQL로 넣는다. DB를 바꾸는 일이므로 넣기 전에 사용자에게 묻는다.
-- [ ] 스킬 `qz-rule-test`: `tests/db`의 직접 요청 시험을 돌리고 결과를 읽는 방법(3.3절 3번). 작업 6부터 쓴다.
+- [x] 로그인하지 않았을 때 `/`에 `login-email`, `login-password`, `login-submit`과 `result`를 둔다. 로그인했으면 머리글에 `logout`을 둔다.
+  - 결과: `app/LoginForm.tsx`(`useActionState`), `app/Header.tsx`(모든 화면의 머리글, 이름과 역할, `logout`), 세션 갱신 `proxy.ts`(Next.js 16에서 `middleware`가 `proxy`로 이름이 바뀜). 2026-12-08 개발 서버의 로그인하지 않은 `/`에서 표지 `login-email`, `login-password`, `login-submit`, `result`, `build-sha`, `submitter`가 하나씩 있고 오류 없음.
+- [x] 실패하면 「막힘: 이메일 또는 비밀번호가 맞지 않습니다.」
+- [x] 채점용 계정 5개의 `qz_profiles` 행(공고 4.2절 1번 표의 표시 이름, 출제자 2개는 `setter`, 응시자 3개는 `player`)을 Supabase MCP SQL로 넣는다. DB를 바꾸는 일이므로 넣기 전에 사용자에게 묻는다.
+  - 결과(2026-12-08): 사용자 승인 뒤 넣음. `returning`으로 5행(출제자1, 출제자2는 `setter`, 응시자1~3은 `player`)이 돌아옴.
+- [x] 스킬 `qz-rule-test`: `tests/db`의 직접 요청 시험을 돌리고 결과를 읽는 방법(3.3절 3번). 작업 6부터 쓴다.
 - 확인: 로컬 개발 서버에서 사용자가 채점용 계정으로 로그인하면 `logout`이 보이고, 틀린 비밀번호면 위 문구가 보임. 클로드는 채점용 비밀번호를 넣지 않는다.
+  - 결과(2026-12-08, 사용자 확인): 로그인하면 머리글에 이름, 역할, 로그아웃이 보임. 로그아웃하면 로그인 칸으로 돌아옴. 틀린 비밀번호는 「막힘: 이메일 또는 비밀번호가 맞지 않습니다.」
 
 ### 작업 6: 대회 개최와 목록
 

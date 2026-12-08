@@ -1,6 +1,7 @@
 // 2026-12-07 01:21 KST
 import type { Metadata } from "next";
 import "./globals.css";
+import { Header } from "./Header";
 
 export const metadata: Metadata = {
   title: "공정한 퀴즈 대회",
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
       <body>
+        <Header />
         <div className="page">{children}</div>
         <footer className="footer">
           <span data-testid="build-sha">{buildSha}</span>{" "}
