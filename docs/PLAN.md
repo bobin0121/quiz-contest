@@ -197,16 +197,20 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `supabase/migrations/<시각>_qz_contest_fns.sql`, `app/page.tsx`, `app/actions.ts`, `app/contests/[id]/page.tsx`, `tests/db/contest.test.ts`
 
-- [ ] 함수 `qz_create_contest`, `qz_my_contest_state`(DESIGN 4.5)와 그 실행 권한
-- [ ] 시험을 먼저 쓴다(`contest.test.ts`)
+- [x] 함수 `qz_create_contest`, `qz_my_contest_state`(DESIGN 4.5)와 그 실행 권한
+  - 결과(2026-12-08): `supabase/migrations/20261208141316_qz_contest_fns.sql`을 Supabase MCP로 적용. 실행 권한은 `authenticated`에만. 상태 값은 `outsider`(프로필 없음), `owner`, `ready`, `attempting`, `submitted`(지각 포함).
+- [x] 시험을 먼저 쓴다(`contest.test.ts`)
+  - 결과(2026-12-08): 외부인 시험 `tests/db/anon/contest.test.ts`(두 함수 모두 42501, 대조로 목록 읽기)를 클로드가 돌려 통과. `contest.test.ts` 8건(아래 5가지와 대회 이름 101자, 공백뿐, 24시간 성공, `qz_my_contest_state`)은 사용자가 돌려 통과.
   - `signIn('player1')`이 `qz_create_contest` → `QZ_BLOCKED`
   - `signIn('setter1')`, 길이 5분 59초 → `QZ_BLOCKED`. 24시간 1초 → `QZ_BLOCKED`. 6분 → 성공
   - 시작 시각이 지금보다 1분 전 → `QZ_BLOCKED`(H-21)
   - `anonClient()`가 `qz_create_contest` → 거부
   - `signIn('setter1')`이 `qz_contests`에 직접 `insert` → 권한 오류
-- [ ] `/`의 출제자 개최 칸(`contest-title`, `contest-starts`, `contest-ends`, `contest-save`)과 대회 목록(`contest-link`, 모든 대회, 쪽 나누기 없음)
-- [ ] `/contests/[id]`의 대회 정보(한국 시각)와 `result`
+- [x] `/`의 출제자 개최 칸(`contest-title`, `contest-starts`, `contest-ends`, `contest-save`)과 대회 목록(`contest-link`, 모든 대회, 쪽 나누기 없음)
+- [x] `/contests/[id]`의 대회 정보(한국 시각)와 `result`
+  - 결과(2026-12-08): 외부인 `/`에 시험이 만든 대회 6개가 `contest-link` 6개로 보이고, UTC 06:18인 대회가 15:18로 보임. 링크로 연 대회 화면은 200이고 시작 시각과 `result`가 있음. 잘못된 주소와 없는 대회는 404.
 - 확인: `npm run test:db -- contest` 통과. 로컬에서 `2026-12-15T09:00`을 넣고 대회 화면에 9시로 보임
+  - 결과(2026-12-08): `npm.cmd run test:db -- contest` 10건 통과(사용자 실행). 사용자가 출제자1로 개최 칸에 시작 2026-12-09 15:24, 종료 21:24를 넣어 저장하자 대회 화면에 같은 시각이 보임. Supabase MCP 조회로 `starts_at`이 `2026-12-09 06:24:00+00`(한국 시각 15:24)임을 확인. 9시 값 대신 이 값으로 확인했다.
 
 ### 작업 7: 자료, 문항, 승인
 
