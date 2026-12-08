@@ -59,3 +59,8 @@ body {
   font-weight: 600;
   white-space: pre-wrap;
 }
+
+.choice {
+  display: block;
+  padding: 0.25rem 0;
+}

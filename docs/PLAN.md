@@ -236,8 +236,10 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `supabase/migrations/<시각>_qz_attempt_fns.sql`, `app/contests/[id]/page.tsx`, `app/contests/[id]/actions.ts`, `tests/db/attempt.test.ts`
 
-- [ ] 함수 `qz_start_attempt`, `qz_attempt_questions`, `qz_submit_attempt`
-- [ ] 시험을 먼저 쓴다(`attempt.test.ts`). 준비: `setter1`이 60초 뒤 시작하는 6분 대회에 문항 5개를 승인함
+- [x] 함수 `qz_start_attempt`, `qz_attempt_questions`, `qz_submit_attempt`
+  - 결과(2026-12-08): `supabase/migrations/20261208153749_qz_attempt_fns.sql`을 Supabase MCP로 적용. 처음 적용은 결과 열 이름 `position`이 문법 오류라 되돌려졌고, `seq`로 바꿔 다시 적용.
+- [x] 시험을 먼저 쓴다(`attempt.test.ts`). 준비: `setter1`이 60초 뒤 시작하는 6분 대회에 문항 5개를 승인함
+  - 결과(2026-12-08): 기다리는 시간을 줄이려고 20초 뒤 시작으로 함(`tests/db/fixtures.ts`). 외부인 시험 `tests/db/anon/attempt.test.ts`(함수 3개와 두 테이블 읽기 모두 42501)를 클로드가 돌려 통과. `attempt.test.ts`, `attempt.slow.test.ts`는 사용자가 돌릴 차례(작업 9 뒤 한 번에).
   - 시작 전 `player1`이 `qz_start_attempt` → `QZ_BLOCKED`
   - 승인한 문항이 4개인 대회 → `QZ_BLOCKED`
   - `setter1`, `setter2`가 응시 시작 → `QZ_BLOCKED`(H-01)
@@ -248,8 +250,9 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - `player1`이 `qz_attempts`의 `score`를 직접 `update` → 권한 오류
   - `player1`이 `qz_responses`를 직접 읽으면 자기 답안만, `player2`는 `player1`의 답안을 못 읽음(DESIGN 4.4의 하위 질의 열 권한 확인도 겸함)
   - 느린 시험: `player2`가 시작하고 315초 뒤 제출 → `'late'`, 점수 0. 그 전에 `qz_attempt_questions`가 문항을 돌려줌(2.2절 5번 [12/04])
-- [ ] 응시 전 `start-attempt`, 응시 중 `attempt-question` 안에 `answer-choice` 4개(라디오와 `label`), `submit-answers`. 응시 중이면 들어오자마자 문항이 보임
-- [ ] `result`: 「제출: …」, 「지각: …」, 「막힘: …」
+- [x] 응시 전 `start-attempt`, 응시 중 `attempt-question` 안에 `answer-choice` 4개(라디오와 `label`), `submit-answers`. 응시 중이면 들어오자마자 문항이 보임
+- [x] `result`: 「제출: …」, 「지각: …」, 「막힘: …」
+  - 결과(2026-12-08): `app/contests/[id]/PlayerPanel.tsx`. 응시자 계정으로 화면을 눌러 보는 확인은 아직 하지 않음(작업 9 뒤 사용자 확인).
 - 확인: `npm run test:db -- attempt` 통과(느린 시험은 백그라운드로 돌림)
 
 ### 작업 9: 순위표
