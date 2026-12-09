@@ -1,7 +1,7 @@
 // 2026-12-08 13:43 KST
 // 작업 4: 시각 변환(DESIGN 3.3, TEST-PLAN T-01). `TZ=UTC npm test`로도 같은 결과여야 한다.
 import { describe, expect, test } from "vitest";
-import { formatKst, parseContestTime } from "@/lib/time";
+import { formatKst, parseContestTime, toKstInput } from "@/lib/time";
 
 describe("parseContestTime", () => {
   test("datetime-local 형식은 한국 시각으로 읽는다", () => {
@@ -32,5 +32,12 @@ describe("parseContestTime", () => {
 describe("formatKst", () => {
   test("UTC 시각을 한국 시각으로 보인다", () => {
     expect(formatKst("2026-12-15T00:00:00.000Z")).toContain("09:00");
+  });
+});
+
+describe("toKstInput", () => {
+  test("UTC 시각을 한국 시각의 datetime-local 값으로 바꾸고, 다시 읽으면 같은 시각", () => {
+    expect(toKstInput("2026-12-14T15:30:00.000Z")).toBe("2026-12-15T00:30");
+    expect(parseContestTime(toKstInput("2026-12-14T15:30:00.000Z"))).toBe("2026-12-14T15:30:00.000Z");
   });
 });

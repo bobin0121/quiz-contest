@@ -19,8 +19,14 @@ export type SetterQuestion = {
 const initial: ResultState = { result: "" };
 
 // 대회 화면의 주인 부분(DESIGN 6.2, 6.6). 이 화면의 result는 여기 하나뿐이다.
-export function OwnerPanel(props: { contestId: string; source: string; questions: SetterQuestion[] }) {
-  const { contestId, source, questions } = props;
+export function OwnerPanel(props: {
+  contestId: string;
+  source: string;
+  questions: SetterQuestion[];
+  startsInput: string;
+  endsInput: string;
+}) {
+  const { contestId, source, questions, startsInput, endsInput } = props;
   const [state, formAction, pending] = useActionState(ownerAction, initial);
   const drafts = questions.filter((q) => !q.approved);
   const approved = questions.filter((q) => q.approved);
@@ -30,6 +36,26 @@ export function OwnerPanel(props: { contestId: string; source: string; questions
       <p data-testid="result" aria-live="polite">
         {state.result}
       </p>
+
+      <section>
+        <h2>대회 시각 고치기</h2>
+        {/* 개최 칸의 표지(contest-starts 등)는 붙이지 않는다. 한 화면에 같은 표지가 둘이 되지 않게 한다(PRD D-24). */}
+        <form action={formAction} className="stack" key={`${startsInput}|${endsInput}`}>
+          <input type="hidden" name="intent" value="times" />
+          <input type="hidden" name="contest" value={contestId} />
+          <label>
+            시작 시각(한국 시각)
+            <input name="starts" type="datetime-local" defaultValue={startsInput} required />
+          </label>
+          <label>
+            종료 시각(한국 시각)
+            <input name="ends" type="datetime-local" defaultValue={endsInput} required />
+          </label>
+          <button type="submit" disabled={pending}>
+            시각 고치기
+          </button>
+        </form>
+      </section>
 
       <section>
         <h2>자료</h2>
@@ -102,14 +128,18 @@ export function OwnerPanel(props: { contestId: string; source: string; questions
         {drafts.map((q) => (
           <div key={q.id} className="card">
             <QuestionDetail question={q} />
-            <form action={formAction}>
-              <input type="hidden" name="intent" value="approve" />
-              <input type="hidden" name="contest" value={contestId} />
-              <input type="hidden" name="question" value={q.id} />
-              <button data-testid="question-approve" type="submit" disabled={pending}>
-                승인
-              </button>
-            </form>
+            <div className="row">
+              <form action={formAction}>
+                <input type="hidden" name="intent" value="approve" />
+                <input type="hidden" name="contest" value={contestId} />
+                <input type="hidden" name="question" value={q.id} />
+                <button data-testid="question-approve" type="submit" disabled={pending}>
+                  승인
+                </button>
+              </form>
+              <DeleteButton action={formAction} contestId={contestId} questionId={q.id} pending={pending} />
+            </div>
+            <EditForm action={formAction} contestId={contestId} question={q} pending={pending} />
           </div>
         ))}
       </section>
@@ -120,6 +150,17 @@ export function OwnerPanel(props: { contestId: string; source: string; questions
         {approved.map((q) => (
           <div key={q.id} className="card">
             <QuestionDetail question={q} />
+            <div className="row">
+              <form action={formAction}>
+                <input type="hidden" name="intent" value="unapprove" />
+                <input type="hidden" name="contest" value={contestId} />
+                <input type="hidden" name="question" value={q.id} />
+                <button data-testid="question-unapprove" type="submit" disabled={pending}>
+                  승인 취소
+                </button>
+              </form>
+              <DeleteButton action={formAction} contestId={contestId} questionId={q.id} pending={pending} />
+            </div>
           </div>
         ))}
       </section>
@@ -148,5 +189,71 @@ function QuestionDetail({ question: q }: { question: SetterQuestion }) {
         <dd>{q.evidence_source || "(없음)"}</dd>
       </dl>
     </>
+  );
+}
+
+type FormAction = (formData: FormData) => void;
+
+// 지우기 단추. 표지를 붙이지 않는다(DESIGN 6.6).
+function DeleteButton(props: { action: FormAction; contestId: string; questionId: string; pending: boolean }) {
+  return (
+    <form action={props.action}>
+      <input type="hidden" name="intent" value="delete" />
+      <input type="hidden" name="contest" value={props.contestId} />
+      <input type="hidden" name="question" value={props.questionId} />
+      <button type="submit" disabled={props.pending}>
+        지우기
+      </button>
+    </form>
+  );
+}
+
+// 초안 고치기 칸. 문항 양식의 표지는 붙이지 않는다. 한 화면에 같은 표지가 둘이 되지 않게 한다(DESIGN 6.6).
+function EditForm(props: { action: FormAction; contestId: string; question: SetterQuestion; pending: boolean }) {
+  const q = props.question;
+  return (
+    <details>
+      <summary>고치기</summary>
+      <form action={props.action} className="stack" key={JSON.stringify(q)}>
+        <input type="hidden" name="intent" value="edit" />
+        <input type="hidden" name="contest" value={props.contestId} />
+        <input type="hidden" name="question" value={q.id} />
+        <label>
+          본문
+          <textarea name="body" rows={3} maxLength={1000} defaultValue={q.body} required />
+        </label>
+        {[1, 2, 3, 4].map((i) => (
+          <label key={i}>
+            선택지 {i}
+            <input name={`choice${i}`} maxLength={200} defaultValue={q.choices[i - 1]} required />
+          </label>
+        ))}
+        <label>
+          정답(선택지 번호)
+          <select name="correct" defaultValue={String(q.correct_choice)}>
+            {[1, 2, 3, 4].map((i) => (
+              <option key={i} value={i}>
+                {i}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          판단 기준
+          <textarea name="criterion" rows={2} maxLength={500} defaultValue={q.criterion} />
+        </label>
+        <label>
+          근거 문장
+          <textarea name="evidence" rows={2} maxLength={1000} defaultValue={q.evidence} />
+        </label>
+        <label>
+          근거의 출처
+          <input name="evidenceSource" maxLength={200} defaultValue={q.evidence_source} />
+        </label>
+        <button type="submit" disabled={props.pending}>
+          고친 내용 저장
+        </button>
+      </form>
+    </details>
   );
 }

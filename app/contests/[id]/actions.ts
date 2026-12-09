@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { toBlockedMessage } from "@/lib/result";
+import { parseContestTime } from "@/lib/time";
 import type { ResultState } from "@/app/actions";
 
 function text(formData: FormData, name: string): string {
@@ -24,6 +25,18 @@ async function ownerError(supabase: SupabaseClient, contestId: string): Promise<
   return null;
 }
 
+// 문항 양식과 고치기 칸이 함께 쓰는 칸 이름.
+function questionFields(formData: FormData) {
+  return {
+    p_body: text(formData, "body"),
+    p_choices: [1, 2, 3, 4].map((i) => text(formData, `choice${i}`)),
+    p_correct: Number(text(formData, "correct")),
+    p_criterion: text(formData, "criterion"),
+    p_evidence: text(formData, "evidence"),
+    p_evidence_source: text(formData, "evidenceSource"),
+  };
+}
+
 // 대회 화면의 주인 부분에 있는 양식이 모두 이 액션을 쓴다. 그래서 result가 한 곳에만 있다(DESIGN 6.2).
 export async function ownerAction(_prev: ResultState, formData: FormData): Promise<ResultState> {
   const contestId = text(formData, "contest");
@@ -41,15 +54,29 @@ export async function ownerAction(_prev: ResultState, formData: FormData): Promi
   } else if (intent === "question") {
     ({ error } = await supabase.rpc("qz_save_question", {
       p_contest: contestId,
-      p_body: text(formData, "body"),
-      p_choices: [1, 2, 3, 4].map((i) => text(formData, `choice${i}`)),
-      p_correct: Number(text(formData, "correct")),
-      p_criterion: text(formData, "criterion"),
-      p_evidence: text(formData, "evidence"),
-      p_evidence_source: text(formData, "evidenceSource"),
+      ...questionFields(formData),
       p_origin: "manual",
     }));
     done = "저장: 문항을 초안으로 저장했습니다.";
+  } else if (intent === "edit") {
+    ({ error } = await supabase.rpc("qz_update_question", {
+      p_question: text(formData, "question"),
+      ...questionFields(formData),
+    }));
+    done = "저장: 초안을 고쳤습니다.";
+  } else if (intent === "delete") {
+    ({ error } = await supabase.rpc("qz_delete_question", { p_question: text(formData, "question") }));
+    done = "저장: 문항을 지웠습니다.";
+  } else if (intent === "unapprove") {
+    ({ error } = await supabase.rpc("qz_unapprove_question", { p_question: text(formData, "question") }));
+    done = "저장: 승인을 취소했습니다. 문항은 초안으로 돌아갔습니다.";
+  } else if (intent === "times") {
+    // 시각 칸의 값은 한국 시각으로 읽는다(공고 2.6.10항). 조건 검사는 DB 함수가 한다(D-24).
+    const startsAt = parseContestTime(text(formData, "starts"));
+    const endsAt = parseContestTime(text(formData, "ends"));
+    if (!startsAt || !endsAt) return { result: "막힘: 시각의 형식이 맞지 않습니다." };
+    ({ error } = await supabase.rpc("qz_update_contest_times", { p_contest: contestId, p_starts: startsAt, p_ends: endsAt }));
+    done = "저장: 대회 시각을 고쳤습니다.";
   } else if (intent === "approve") {
     ({ error } = await supabase.rpc("qz_approve_question", { p_question: text(formData, "question") }));
     done = "저장: 문항을 승인했습니다.";

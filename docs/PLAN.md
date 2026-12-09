@@ -300,14 +300,16 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 ### 작업 12: 내 답안
 
-- [ ] 함수 `qz_my_answers`. 시험: 정답 공개 전 결과의 정답 번호가 모두 `null`. 제출하지 않은 `player2`는 빈 결과. 느린 시험: `ends_at + 300초` 뒤에는 정답 번호가 나옴
-- [ ] 제출함 부분: `my-answers`, `my-score`, `my-answer-row`, `my-choice`, 정답 공개 뒤에만 `correct-choice`. 공개 전에는 「정답」, 「오답」, ✓ 같은 글이 없음(2.6.7항). 제출 전에는 「제출한 답안이 없음」(D-23-b)
+- [x] 함수 `qz_my_answers`. 시험: 정답 공개 전 결과의 정답 번호가 모두 `null`. 제출하지 않은 `player2`는 빈 결과. 느린 시험: `ends_at + 300초` 뒤에는 정답 번호가 나옴
+- [x] 제출함 부분: `my-answers`, `my-score`, `my-answer-row`, `my-choice`, 정답 공개 뒤에만 `correct-choice`. 공개 전에는 「정답」, 「오답」, ✓ 같은 글이 없음(2.6.7항). 제출 전에는 「제출한 답안이 없음」(D-23-b)
+  - 결과(2026-12-09): 마이그레이션 `20261209143505_qz_my_answers_fn` 적용. Supabase MCP에서 응시자1의 jwt를 흉내 내 「배포 응시 시험 대회 2」를 불러 5행, 점수 4, 정답 번호 모두 null을 봄(관리자 연결이라 거부 확인은 아님). 로그인 시험 `answers.test.ts` 3건, 느린 시험 `answers.slow.test.ts` 1건은 사용자 실행 대기. 화면은 작업 16에서 확인.
 
 ### 작업 13: 문항 고치기, 지우기, 승인 취소, 시각 고치기
 
-- [ ] 함수 `qz_update_question`, `qz_delete_question`, `qz_unapprove_question`, `qz_update_contest_times`
-- [ ] 시험: `setter2`가 `setter1`의 것에 각각 → `QZ_BLOCKED`. 승인한 문항 고치기 → `QZ_BLOCKED`. 느린 시험: 시작 뒤 넷 모두 → `QZ_BLOCKED`
-- [ ] 화면: 승인 취소에만 `question-unapprove`를 붙이고, 고치기 칸과 지우기, 시각 고치기에는 표지를 붙이지 않음
+- [x] 함수 `qz_update_question`, `qz_delete_question`, `qz_unapprove_question`, `qz_update_contest_times`
+- [x] 시험: `setter2`가 `setter1`의 것에 각각 → `QZ_BLOCKED`. 승인한 문항 고치기 → `QZ_BLOCKED`. 느린 시험: 시작 뒤 넷 모두 → `QZ_BLOCKED`
+- [x] 화면: 승인 취소에만 `question-unapprove`를 붙이고, 고치기 칸과 지우기, 시각 고치기에는 표지를 붙이지 않음
+  - 결과(2026-12-09): 마이그레이션 `20261209143705_qz_edit_fns` 적용. 형식 검사는 `qz_check_question_format`로 따로 두고 고치기만 씀(`qz_save_question`은 그대로). 시작 뒤 시험은 20초만 기다리면 되어 느린 시험 대신 `edit.test.ts`에 넣음. 로그인 시험 `edit.test.ts` 8건은 사용자 실행 대기. 단위 시험 15건 통과(`toKstInput` 1건 추가).
 
 ### 작업 14: 화면 이탈과 응시 목록
 

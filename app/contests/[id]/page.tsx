@@ -1,7 +1,7 @@
 // 2026-12-08 14:13 KST
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { formatKst } from "@/lib/time";
+import { formatKst, toKstInput } from "@/lib/time";
 import { OwnerPanel, type SetterQuestion } from "./OwnerPanel";
 import { PlayerPanel, type AttemptQuestion, type MyAnswer } from "./PlayerPanel";
 
@@ -69,7 +69,13 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
         종료 시각: {formatKst(contest.ends_at)}
       </p>
       {owner ? (
-        <OwnerPanel contestId={id} source={owner.source} questions={owner.questions} />
+        <OwnerPanel
+          contestId={id}
+          source={owner.source}
+          questions={owner.questions}
+          startsInput={toKstInput(contest.starts_at)}
+          endsInput={toKstInput(contest.ends_at)}
+        />
       ) : isPlayerSide ? (
         <PlayerPanel
           contestId={id}
