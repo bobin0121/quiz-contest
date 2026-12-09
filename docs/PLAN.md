@@ -291,32 +291,42 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `app/page.tsx`, `app/auth/callback/route.ts`, `app/onboarding/page.tsx`, 미들웨어 또는 프록시, `supabase/migrations/<시각>_qz_role_fn.sql`, `tests/db/role.test.ts`
 
-- [ ] 사용자: 깃허브 OAuth App을 만들고 Supabase에서 깃허브 공급자를 켠다. Client secret은 사용자가 직접 붙여 넣는다(DESIGN 7절). 이 과정을 캡처한다(3.3절 7번).
+- [x] 사용자: 깃허브 OAuth App을 만들고 Supabase에서 깃허브 공급자를 켠다. Client secret은 사용자가 직접 붙여 넣는다(DESIGN 7절). 이 과정을 캡처한다(3.3절 7번).
+  - 결과(2026-12-09): 사용자가 OAuth App 만들기, Supabase 깃허브 공급자 켜기, Redirect URLs 넣기를 마쳤다고 알림. 클로드는 화면을 보지 않음. 깃허브 로그인 흐름은 작업 16에서 확인.
 - [x] 함수 `qz_choose_role`. 시험: 프로필이 있는 `player1`이 다시 부름 → `QZ_BLOCKED`. `'admin'` → 거부. `qz_profiles`에 `role`을 직접 `update` → 권한 오류
+  - 결과: 2026-12-09 15:37 사용자 터미널의 `npm.cmd run test:db`에서 `role.test.ts` 5건 통과(클로드가 Terminal 패널 출력을 읽음). 처음 커밋(`cc9df37`)에서는 시험 전에 `[x]`로 잘못 표시했고, 리뷰 지적을 받아 고침.
   - 성공 경로는 프로필 없는 이메일 계정을 따로 만들지 않고, 아래 깃허브 첫 로그인으로 확인한다(사용자 결정 2026-12-06).
   - 결과(2026-12-09): 마이그레이션 `20261209143139_qz_role_fn` 적용. 외부인 호출은 권한 오류(클로드 실행, 외부인 시험 19건 통과). 로그인 시험 `tests/db/role.test.ts` 5건은 사용자 실행 대기.
-- [x] `login-github` → `signInWithOAuth`. `/auth/callback` → 프로필이 없으면 `/onboarding`. 프로필이 없는 로그인 사용자가 다른 화면에 오면 `/onboarding`으로 보냄
+- [ ] `login-github` → `signInWithOAuth`. `/auth/callback` → 프로필이 없으면 `/onboarding`. 프로필이 없는 로그인 사용자가 다른 화면에 오면 `/onboarding`으로 보냄
+  - 아직 확인하지 않음: 코드만 씀. 깃허브 로그인과 `/onboarding` 이동은 작업 16 배포 앱에서 확인한 뒤 완료로 표시.
 - 확인: 사용자가 배포 앱에서 깃허브 계정으로 처음 로그인하면 `/onboarding`이 나오고, 역할을 고르면 `qz_profiles`에 행이 한 번 생긴다(Supabase MCP로 조회). 다시 로그인하면 역할 선택 화면이 나오지 않는다. 이 화면들을 캡처한다(3.3절 7번)
 
 ### 작업 12: 내 답안
 
-- [x] 함수 `qz_my_answers`. 시험: 정답 공개 전 결과의 정답 번호가 모두 `null`. 제출하지 않은 `player2`는 빈 결과. 느린 시험: `ends_at + 300초` 뒤에는 정답 번호가 나옴
-- [x] 제출함 부분: `my-answers`, `my-score`, `my-answer-row`, `my-choice`, 정답 공개 뒤에만 `correct-choice`. 공개 전에는 「정답」, 「오답」, ✓ 같은 글이 없음(2.6.7항). 제출 전에는 「제출한 답안이 없음」(D-23-b)
+- [ ] 함수 `qz_my_answers`. 시험: 정답 공개 전 결과의 정답 번호가 모두 `null`. 제출하지 않은 `player2`는 빈 결과. 느린 시험: `ends_at + 300초` 뒤에는 정답 번호가 나옴
+  - 결과: 2026-12-09 15:37 사용자 터미널의 `npm.cmd run test:db`에서 `answers.test.ts` 3건 통과. 느린 시험 `answers.slow.test.ts`는 정답 공개 전 확인까지 지나고, 공개 뒤 호출에서 `getaddrinfo ENOTFOUND`(네트워크 실패)로 실패해 다시 돌려야 함. 처음 커밋(`24d5972`)에서 시험 전에 `[x]`로 잘못 표시했던 것을 고침.
+- [ ] 제출함 부분: `my-answers`, `my-score`, `my-answer-row`, `my-choice`, 정답 공개 뒤에만 `correct-choice`. 공개 전에는 「정답」, 「오답」, ✓ 같은 글이 없음(2.6.7항). 제출 전에는 「제출한 답안이 없음」(D-23-b)
+  - 아직 확인하지 않음: 화면을 열어 보지 않음. 작업 16에서 확인한 뒤 완료로 표시.
   - 결과(2026-12-09): 마이그레이션 `20261209143505_qz_my_answers_fn` 적용. Supabase MCP에서 응시자1의 jwt를 흉내 내 「배포 응시 시험 대회 2」를 불러 5행, 점수 4, 정답 번호 모두 null을 봄(관리자 연결이라 거부 확인은 아님). 로그인 시험 `answers.test.ts` 3건, 느린 시험 `answers.slow.test.ts` 1건은 사용자 실행 대기. 화면은 작업 16에서 확인.
 
 ### 작업 13: 문항 고치기, 지우기, 승인 취소, 시각 고치기
 
 - [x] 함수 `qz_update_question`, `qz_delete_question`, `qz_unapprove_question`, `qz_update_contest_times`
 - [x] 시험: `setter2`가 `setter1`의 것에 각각 → `QZ_BLOCKED`. 승인한 문항 고치기 → `QZ_BLOCKED`. 느린 시험: 시작 뒤 넷 모두 → `QZ_BLOCKED`
-- [x] 화면: 승인 취소에만 `question-unapprove`를 붙이고, 고치기 칸과 지우기, 시각 고치기에는 표지를 붙이지 않음
+  - 결과: 2026-12-09 15:37 사용자 터미널의 `npm.cmd run test:db`에서 `edit.test.ts` 9건 통과(시작 뒤 넷 모두 막힘 포함). 처음 커밋(`24d5972`)에서 시험 전에 `[x]`로 잘못 표시했던 것을 고침.
+- [ ] 화면: 승인 취소에만 `question-unapprove`를 붙이고, 고치기 칸과 지우기, 시각 고치기에는 표지를 붙이지 않음
+  - 아직 확인하지 않음: 화면을 열어 보지 않음. 작업 16에서 확인한 뒤 완료로 표시.
   - 결과(2026-12-09): 마이그레이션 `20261209143705_qz_edit_fns` 적용. 형식 검사는 `qz_check_question_format`로 따로 두고 고치기만 씀(`qz_save_question`은 그대로). 시작 뒤 시험은 20초만 기다리면 되어 느린 시험 대신 `edit.test.ts`에 넣음. 로그인 시험 `edit.test.ts` 8건은 사용자 실행 대기. 단위 시험 15건 통과(`toKstInput` 1건 추가).
 
 ### 작업 14: 화면 이탈과 응시 목록
 
 - [x] 함수 `qz_record_leave`, `qz_contest_attempts`
 - [x] 시험: 제출한 뒤 `qz_record_leave` → `QZ_BLOCKED`. `setter2`, `player1`이 `qz_contest_attempts` → `QZ_BLOCKED`. 결과에 이메일과 사용자 번호가 없음
-- [x] `LeaveTracker.tsx`: DESIGN 6.5대로 벗어날 때 한 번만 서버 액션을 부름. 횟수 안내 문구
-- [x] 주인 부분 응시 목록: 이름, 상태, 시작 시각, `leave-count`
+  - 결과: 2026-12-09 15:37 사용자 터미널의 `npm.cmd run test:db`에서 `leave.test.ts` 6건 통과(응시 목록에 이메일과 사용자 번호 없음 포함). 처음 커밋(`86ff042`)에서 시험 전에 `[x]`로 잘못 표시했던 것을 고침.
+- [ ] `LeaveTracker.tsx`: DESIGN 6.5대로 벗어날 때 한 번만 서버 액션을 부름. 횟수 안내 문구
+  - 아직 확인하지 않음: 탭 전환 확인은 작업 16에서.
+- [ ] 주인 부분 응시 목록: 이름, 상태, 시작 시각, `leave-count`
+  - 아직 확인하지 않음: 화면을 열어 보지 않음. 작업 16에서 확인한 뒤 완료로 표시.
   - 결과(2026-12-09): 마이그레이션 `20261209144024_qz_leave_fns` 적용. 외부인 시험 27건 통과(작업 12~14의 새 함수 7개와 내부 도우미 2개가 모두 권한 오류). 로그인 시험 `leave.test.ts` 7건과 탭 전환 확인은 사용자 실행 대기(작업 16에 모음).
 - 확인: 로컬에서 응시 중 탭을 바꿨다 돌아오면 횟수가 1 늘고, 출제자 목록의 `leave-count`가 같음
 
@@ -326,7 +336,8 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 - [x] 시험을 먼저 쓴다(`drafts.test.ts`): 정상 배열 3개 → 3개. 선택지 3개인 원소가 하나라도 있음 → `null`. 정답 5 → `null`. JSON이 아님 → `null`. 본문이 1,001자 → `null`. 선택지가 201자 → `null`. 근거 문장이 1,001자 → `null`
 - [x] `requestDrafts`: DESIGN 6.4의 3~5번. 시간 제한 값은 Vercel 함수 제한보다 짧게. 모델은 오픈라우터로 실제로 불러 본 뒤 정하고 사용자에게 알린다(D-02)
-- [x] 서버 액션: DESIGN 6.4의 1, 2, 6, 7번. 자료가 없으면 부르지 않고 「실패: 자료를 먼저 넣어 주세요.」
+- [ ] 서버 액션: DESIGN 6.4의 1, 2, 6, 7번. 자료가 없으면 부르지 않고 「실패: 자료를 먼저 넣어 주세요.」
+  - 아직 확인하지 않음: 오픈라우터 호출(`requestDrafts`)만 직접 불러 봄. 화면의 성공, 실패 문구는 작업 16에서 확인한 뒤 완료로 표시.
   - 결과(2026-12-09): 모델은 `openai/gpt-4o-mini`(D-02). 임시 시험으로 두 번 불러 6.3초, 3.2초에 초안 3개씩, 근거 문장 6개 모두 자료 안. 틀린 키(`OPENROUTER_API_KEY=invalid`)는 329ms에 null, 출력의 `sk-or-v1-` 0개. 단위 시험 27건 통과, `npm run build` 성공, `.next/static`의 `OPENROUTER` 0개. 시간 제한은 25초, 대회 화면 `maxDuration` 60초. 화면의 성공, 실패 문구는 작업 16에서 확인. 확인 중 클로드가 `OPENROUTER_MODEL` 값을 출력했는데 그 칸에 키가 들어 있어 대화 기록에 키가 남음. 사용자가 그 키를 폐기하고 새 키를 만듦(Vercel 값은 아직).
 - 확인: `npm test` 통과. 로컬에서 성공하면 초안 카드 3개가 생김. 키를 틀리게 한 실행(`OPENROUTER_API_KEY=invalid npm run dev`)에서 「실패: AI 초안을 만들지 못했습니다. 아래 칸에 문항을 직접 넣어 주세요.」가 보이고, 서버 로그에 키가 없음
 

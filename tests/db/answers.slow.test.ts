@@ -1,6 +1,7 @@
 // 2026-12-09 14:35 KST
 // 작업 12: 정답 공개 뒤 내 답안 시험(공고 2.3절 1, 2번). 종료 시각 + 300초를 기다리므로 12분쯤 걸린다.
-// 사용자가 자기 터미널에서 `npm.cmd run test:db:slow -- answers`로 실행한다.
+// 사용자가 자기 터미널에서 `npx.cmd vitest run tests/db/answers.slow.test.ts`로 실행한다.
+// (`npm.cmd run test:db:slow -- answers`는 이름 거르기가 「또는」으로 붙어 느린 시험 전부와 answers.test.ts까지 돈다.)
 import { expect, test } from "vitest";
 import { contestWithQuestions, waitUntil } from "./fixtures";
 import { signIn } from "./helpers";
