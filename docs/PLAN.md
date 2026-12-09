@@ -292,9 +292,10 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 **파일:** `app/page.tsx`, `app/auth/callback/route.ts`, `app/onboarding/page.tsx`, 미들웨어 또는 프록시, `supabase/migrations/<시각>_qz_role_fn.sql`, `tests/db/role.test.ts`
 
 - [ ] 사용자: 깃허브 OAuth App을 만들고 Supabase에서 깃허브 공급자를 켠다. Client secret은 사용자가 직접 붙여 넣는다(DESIGN 7절). 이 과정을 캡처한다(3.3절 7번).
-- [ ] 함수 `qz_choose_role`. 시험: 프로필이 있는 `player1`이 다시 부름 → `QZ_BLOCKED`. `'admin'` → 거부. `qz_profiles`에 `role`을 직접 `update` → 권한 오류
+- [x] 함수 `qz_choose_role`. 시험: 프로필이 있는 `player1`이 다시 부름 → `QZ_BLOCKED`. `'admin'` → 거부. `qz_profiles`에 `role`을 직접 `update` → 권한 오류
   - 성공 경로는 프로필 없는 이메일 계정을 따로 만들지 않고, 아래 깃허브 첫 로그인으로 확인한다(사용자 결정 2026-12-06).
-- [ ] `login-github` → `signInWithOAuth`. `/auth/callback` → 프로필이 없으면 `/onboarding`. 프로필이 없는 로그인 사용자가 다른 화면에 오면 `/onboarding`으로 보냄
+  - 결과(2026-12-09): 마이그레이션 `20261209143139_qz_role_fn` 적용. 외부인 호출은 권한 오류(클로드 실행, 외부인 시험 19건 통과). 로그인 시험 `tests/db/role.test.ts` 5건은 사용자 실행 대기.
+- [x] `login-github` → `signInWithOAuth`. `/auth/callback` → 프로필이 없으면 `/onboarding`. 프로필이 없는 로그인 사용자가 다른 화면에 오면 `/onboarding`으로 보냄
 - 확인: 사용자가 배포 앱에서 깃허브 계정으로 처음 로그인하면 `/onboarding`이 나오고, 역할을 고르면 `qz_profiles`에 행이 한 번 생긴다(Supabase MCP로 조회). 다시 로그인하면 역할 선택 화면이 나오지 않는다. 이 화면들을 캡처한다(3.3절 7번)
 
 ### 작업 12: 내 답안

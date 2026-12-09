@@ -28,7 +28,22 @@ export async function proxy(request: NextRequest) {
   );
 
   // 토큰이 만료되었으면 이 호출이 갱신한다.
-  await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  // 로그인했으나 역할을 고르지 않은 사용자는 역할 고르기 화면으로 보낸다(DESIGN 6.1, PRD H-02).
+  // 화면을 고르는 것일 뿐이고, 역할이 없는 사용자의 쓰기는 DB 함수가 막는다.
+  const path = request.nextUrl.pathname;
+  if (user && path !== "/onboarding" && !path.startsWith("/auth/")) {
+    const { data: profile } = await supabase.from("qz_profiles").select("role").eq("user_id", user.id).maybeSingle();
+    if (!profile) {
+      const redirect = NextResponse.redirect(new URL("/onboarding", request.url));
+      // 갱신한 로그인 쿠키를 잃지 않게 옮겨 담는다.
+      for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+      return redirect;
+    }
+  }
 
   return response;
 }
