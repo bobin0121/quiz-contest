@@ -303,8 +303,9 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 ### 작업 12: 내 답안
 
-- [ ] 함수 `qz_my_answers`. 시험: 정답 공개 전 결과의 정답 번호가 모두 `null`. 제출하지 않은 `player2`는 빈 결과. 느린 시험: `ends_at + 300초` 뒤에는 정답 번호가 나옴
+- [x] 함수 `qz_my_answers`. 시험: 정답 공개 전 결과의 정답 번호가 모두 `null`. 제출하지 않은 `player2`는 빈 결과. 느린 시험: `ends_at + 300초` 뒤에는 정답 번호가 나옴
   - 결과: 2026-12-09 15:37 사용자 터미널의 `npm.cmd run test:db`에서 `answers.test.ts` 3건 통과. 느린 시험 `answers.slow.test.ts`는 정답 공개 전 확인까지 지나고, 공개 뒤 호출에서 `getaddrinfo ENOTFOUND`(네트워크 실패)로 실패해 다시 돌려야 함. 처음 커밋(`24d5972`)에서 시험 전에 `[x]`로 잘못 표시했던 것을 고침.
+  - 결과(2026-12-09 18:19): 사용자가 `npx.cmd vitest run tests/db/answers.slow.test.ts`를 다시 돌려 1건 통과(687초). 같은 날 18:12에 `access.test.ts`도 다시 돌려 2건 통과(앞선 실패는 로그인 횟수 제한).
 - [ ] 제출함 부분: `my-answers`, `my-score`, `my-answer-row`, `my-choice`, 정답 공개 뒤에만 `correct-choice`. 공개 전에는 「정답」, 「오답」, ✓ 같은 글이 없음(2.6.7항). 제출 전에는 「제출한 답안이 없음」(D-23-b)
   - 아직 확인하지 않음: 화면을 열어 보지 않음. 작업 16에서 확인한 뒤 완료로 표시.
   - 결과(2026-12-09): 마이그레이션 `20261209143505_qz_my_answers_fn` 적용. Supabase MCP에서 응시자1의 jwt를 흉내 내 「배포 응시 시험 대회 2」를 불러 5행, 점수 4, 정답 번호 모두 null을 봄(관리자 연결이라 거부 확인은 아님). 로그인 시험 `answers.test.ts` 3건, 느린 시험 `answers.slow.test.ts` 1건은 사용자 실행 대기. 화면은 작업 16에서 확인.
