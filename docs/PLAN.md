@@ -367,11 +367,14 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 진행(2026-12-09): 빠진 줄을 `tests/db/forbidden.test.ts`, `tests/db/forbidden.slow.test.ts`, `tests/db/anon/write.test.ts`로 더함(`efa7a42`, `948c64d`). 클로드가 `test:db:anon` 27건, `anon/write.test.ts` 5건, 단위 27건 통과를 봄. S-10 ① 0개, ② 0개(③은 확인하지 않음). 로그인 시험은 사용자 실행 대기.
   - 사용자 실행(2026-12-09, 터미널): `forbidden.test.ts` 23건 통과(20:04). `forbidden.slow.test.ts` 통과(20:08 시작, T-06 「응시자1, 2가 같은 elapsed(0초), 순위 1, 1, 3」). `npm.cmd run test:db`(20:07)는 88건 통과, 2건 실패, 5건 건너뜀. 실패와 건너뜀은 모두 `player1 로그인 실패: Request rate limit reached`(`access.test.ts`, `role.test.ts`). 같은 두 파일을 따로 다시 돌려 7건 통과(20:14).
   - 원인과 고침: Supabase 로그인 한도(IP마다 5분에 30번)를 `test:db`의 로그인 37번(수정 전 커밋 `aff6935`, 파일별 `signIn` 호출 수의 합)이 넘음. 시험 코드만 고침: `tests/db/helpers.ts`가 한 파일 안에서 계정마다 한 번만 로그인하고(로그인 결과의 이메일도 확인), `test:db`는 파일을 하나씩 돌림(`--no-file-parallelism`). 고친 뒤 로그인 31번. 고친 판의 `test:db`는 아직 돌리지 않음.
+  - 사용자 실행(2026-12-09 20:28, 고친 판 `004dc4d`): `npm.cmd run test:db` 10개 파일 95건 모두 통과(195.99초). 그 뒤 사용자가 Supabase의 로그인 한도를 올림(사용자 알림).
 - [ ] 배포 앱에서 로그인한 상태의 직접 요청은 사용자가 자기 브라우저 콘솔에서 돌린다. 클로드는 붙여 넣을 코드를 준다(DESIGN 8절)
   - 진행(2026-12-09): `tests/console/forbidden-requests.js`를 씀. 이 앱의 브라우저 묶음에는 Supabase 키가 없어 publishable 키를 사용자가 붙여 넣게 함. 사용자 실행 대기.
 - [ ] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
 - [ ] `qa-engineer`에게 허점을 찾게 하고, 지적마다 직접 요청으로 확인한다. 틀린 곳은 `CLAUDE.md` 3절대로 멈춘다
   - 진행(2026-12-09): 지적 7묶음. 5(a)는 `leaderboard.test.ts` 37~42행이 외부인 호출과 키 4개를 보므로 받지 않음. 5(c)~(g)는 시험을 보강함(`948c64d`). 7(a)는 공고 2.2절 5번이 제출 응답의 「지각」만 요구해 받지 않음. 1(승인과 자료 저장의 경합), 2(응시 시작과 승인 취소의 경합)는 재현하지 않았고 사용자에게 보고함. 3(외부인의 `setter_id` 읽기)은 해석이 필요해 사용자에게 물음.
+  - 고침(사용자 결정 2026-12-09, 재현하지 않음): 지적 1, 2는 마이그레이션 `20261209204342_qz_contest_row_lock.sql`로 `qz_require_owner(…, true)`가 대회 행을 `for update`로, `qz_start_attempt`가 `for share`로 잠그고 시각을 `clock_timestamp()`로 봄. 지적 3은 `20261209204600_qz_anon_no_setter_id.sql`로 외부인의 `setter_id` 열 권한만 거둠.
+  - 확인(클로드): Supabase MCP로 외부인 `setter_id` 권한 false, `title` true, 로그인한 사용자 `setter_id` true, 함수 실행 권한 그대로. 출제자1로 정한 읽기 전용 호출에서 `qz_contest_source`, `qz_setter_questions`(3행), `qz_contest_attempts`(1행), 시작 전 대회의 `qz_require_owner(…, true)`가 오류 없이 끝남. `test:db:anon` 33건 통과(외부인 `setter_id` 읽기는 42501). 배포 앱 외부인 창에서 첫 화면 `contest-link` 82개(DB 82행), 로그인 칸 4개, 끝난 대회 화면 200과 순위표 「1, 응시자1, 4, 53」, 시작 전 대회 화면 200. 경합이 막혔는지는 재현하지 않아 확인하지 않음.
 - 확인: TEST-PLAN의 줄마다 실행한 명령과 출력이 남음
 
 ### 작업 18: 채점용 계정 확인과 표지 점검

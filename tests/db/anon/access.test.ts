@@ -7,8 +7,15 @@ const PERMISSION_DENIED = "42501";
 
 describe("외부인(publishable 키만)의 직접 요청", () => {
   test("대조: 대회 목록의 허용된 열은 읽힌다", async () => {
-    const { error } = await anonClient().from("qz_contests").select("id, setter_id, title, starts_at, ends_at");
+    const { error } = await anonClient().from("qz_contests").select("id, title, starts_at, ends_at");
     expect(error).toBeNull();
+  });
+
+  // 사용자 결정(2026-12-09): 외부인 화면에 필요 없는 출제자의 사용자 번호는 읽지 못한다.
+  test("qz_contests select=setter_id 는 권한 오류", async () => {
+    const { data, error } = await anonClient().from("qz_contests").select("setter_id");
+    expect(error?.code).toBe("42501");
+    expect(data).toBeNull();
   });
 
   test("A-03: qz_questions select=* 는 권한 오류", async () => {

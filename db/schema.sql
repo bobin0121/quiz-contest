@@ -1,7 +1,7 @@
 -- 2026-12-09 19:58 KST
 -- 공정한 온라인 퀴즈 대회의 DB 정의(공고 2.7.2항). Supabase MCP의 execute_sql로 카탈로그를 조회해 내보냈다.
 -- 내보낸 것: qz_ 테이블, 제약, RLS 정책, 테이블과 열 권한, DB 함수, 함수 실행 권한.
--- 마감 판(태그 final)에서 다시 내보내 확정한다(PLAN 작업 19).
+-- 마감 판(태그 final)에서 다시 내보내 확정한다(PLAN 작업 19). 2026-12-09 20:50 qz_require_owner, qz_start_attempt, anon 열 권한을 다시 맞춤.
 -- 적용한 순서대로의 변경 이력은 supabase/migrations/에 있다.
 
 -- ===== 테이블과 제약 =====
@@ -115,7 +115,7 @@ create policy qz_responses_select_own_attempt on public.qz_responses as PERMISSI
 
 revoke all on public.qz_profiles, public.qz_contests, public.qz_questions, public.qz_attempts, public.qz_responses from anon, authenticated;
 
-grant SELECT (ends_at, id, setter_id, starts_at, title) on public.qz_contests to anon;
+grant SELECT (ends_at, id, starts_at, title) on public.qz_contests to anon;
 grant SELECT (ends_at, id, setter_id, starts_at, title) on public.qz_contests to authenticated;
 grant SELECT (display_name, role, user_id) on public.qz_profiles to authenticated;
 grant SELECT on public.qz_questions to authenticated;
@@ -528,7 +528,7 @@ $function$
 CREATE OR REPLACE FUNCTION public.qz_require_owner(p_contest uuid, p_before_start boolean)
  RETURNS void
  LANGUAGE plpgsql
- STABLE SECURITY DEFINER
+ SECURITY DEFINER
  SET search_path TO ''
 AS $function$
 declare
@@ -539,14 +539,18 @@ begin
   if v_uid is null then
     raise exception 'QZ_BLOCKED: 로그인하지 않았습니다.';
   end if;
-  select setter_id, starts_at into v_setter, v_starts from public.qz_contests where id = p_contest;
+  if p_before_start then
+    select setter_id, starts_at into v_setter, v_starts from public.qz_contests where id = p_contest for update;
+  else
+    select setter_id, starts_at into v_setter, v_starts from public.qz_contests where id = p_contest;
+  end if;
   if not found then
     raise exception 'QZ_BLOCKED: 없는 대회입니다.';
   end if;
   if v_setter <> v_uid then
     raise exception 'QZ_BLOCKED: 자기가 만든 대회만 고칠 수 있습니다.';
   end if;
-  if p_before_start and now() >= v_starts then
+  if p_before_start and clock_timestamp() >= v_starts then
     raise exception 'QZ_BLOCKED: 시작 시각이 지난 대회는 고칠 수 없습니다.';
   end if;
 end;
@@ -677,14 +681,16 @@ begin
   if not exists (select 1 from public.qz_profiles where user_id = v_uid and role = 'player') then
     raise exception 'QZ_BLOCKED: 응시자만 응시할 수 있습니다.';
   end if;
-  select starts_at, ends_at into v_starts, v_ends from public.qz_contests where id = p_contest;
+  -- 주인의 승인, 승인 취소, 삭제(대회 행 for update)와 겹치지 않게 대회 행을 잠근다.
+  -- for share라서 여러 응시자의 시작은 서로 기다리지 않는다.
+  select starts_at, ends_at into v_starts, v_ends from public.qz_contests where id = p_contest for share;
   if not found then
     raise exception 'QZ_BLOCKED: 없는 대회입니다.';
   end if;
-  if now() < v_starts then
+  if clock_timestamp() < v_starts then
     raise exception 'QZ_BLOCKED: 아직 시작하지 않은 대회입니다.';
   end if;
-  if now() >= v_ends then
+  if clock_timestamp() >= v_ends then
     raise exception 'QZ_BLOCKED: 끝난 대회입니다.';
   end if;
   select count(*) into v_count from public.qz_questions where contest_id = p_contest and approved;

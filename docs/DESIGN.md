@@ -173,7 +173,7 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 
 | 테이블 | 주는 권한(열) | 정책(using) | 까닭 |
 | --- | --- | --- | --- |
-| `qz_contests` | `anon`, `authenticated`에 `select (id, setter_id, title, starts_at, ends_at)` | `true` | 외부인도 대회 목록과 대회 화면을 봄(2.1절). `source_text`는 열 권한에서 빠짐 |
+| `qz_contests` | `anon`에 `select (id, title, starts_at, ends_at)`, `authenticated`에 `select (id, setter_id, title, starts_at, ends_at)` | `true` | 외부인도 대회 목록과 대회 화면을 봄(2.1절). `source_text`는 열 권한에서 빠짐. 외부인의 `setter_id`는 화면에 쓰지 않아 뺌(사용자 결정 2026-12-09, 작업 17 리뷰 지적 3) |
 | `qz_profiles` | `authenticated`에 `select (user_id, display_name, role)` | `user_id = auth.uid()` | 자기 행만. 남의 이름은 함수로만(순위표, 응시 목록) |
 | `qz_attempts` | `authenticated`에 `select (id, contest_id, player_id, started_at, submitted_at, score, leave_count)` | `player_id = auth.uid()` | 자기 응시만(2.3절 3번). `question_order`는 빠짐. `player_id`는 `qz_responses` 정책의 하위 질의가 읽으므로 넣음(자기 행만 보이므로 남의 번호는 나가지 않음) |
 | `qz_questions` | `authenticated`에만 `select`(모든 열). `anon`에는 주지 않음 | 그 대회의 주인만: `exists (select 1 from public.qz_contests c where c.id = contest_id and c.setter_id = auth.uid())` | 출제자가 자기 문항을 테이블에서 읽는 정당한 요청을 받음(사용자 결정 2026-12-06). 다른 사람에게는 행이 하나도 나가지 않음(5절) |
@@ -184,6 +184,8 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 - 정책의 하위 질의는 부르는 사용자의 권한으로 돌아 `qz_contests.setter_id`, `qz_attempts.player_id`의 열 권한이 필요하다고 보고 두 열을 권한에 넣었다. 실제로 그런지는 확인하지 않음. 구현 때 직접 요청으로 확인한다.
 
 ### 4.5 DB 함수
+
+- 겹치는 요청(사용자 결정 2026-12-09, 작업 17 리뷰 지적 1, 2): 시작 전에만 하는 주인의 변경(자료 저장, 문항 저장, 승인, 고치기, 지우기, 승인 취소, 시각 고치기)은 `qz_require_owner(…, true)`에서 대회 행을 `for update`로 잠근 뒤 검사한다. 응시 시작은 대회 행을 `for share`로 잠근 뒤 검사한다. 잠금을 기다린 뒤에도 맞게 판단하도록 두 곳의 시각은 `clock_timestamp()`로 본다. 잠금 순서는 문항 행, 대회 행 차례다.
 
 모든 함수의 첫머리에서 공통으로 검사한다.
 - `auth.uid()`가 null이면 거부(로그인하지 않은 요청). 단 `qz_leaderboard`는 외부인도 부른다.
