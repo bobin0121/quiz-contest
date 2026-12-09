@@ -65,6 +65,15 @@ describe("R-13, R-14, R-15, S-02: 모든 qz_ 테이블의 직접 쓰기", () => 
   });
 });
 
+describe("S-04: 시작 전", () => {
+  test("응시자1과 출제자2는 시작 전 대회의 문항을 받지 못함", async () => {
+    for (const client of [player1, setter2]) {
+      const { data, error } = await client.rpc("qz_attempt_questions", { p_contest: five.id });
+      expect(error ? "막힘" : (data as unknown[]).length).toSatisfy((v) => v === "막힘" || v === 0);
+    }
+  });
+});
+
 describe("R-06: 시각 고치기의 길이", () => {
   test("5분 59초, 24시간 1초는 막히고 6분, 24시간은 저장됨", async () => {
     const c = await contestWithQuestions(setter1, "시험 대회(시각 고치기 길이)", 0, 10 * MINUTE);
@@ -117,9 +126,11 @@ describe("시작 뒤(대회가 열리기를 기다림)", () => {
     expect(error?.message).toMatch(BLOCKED);
   });
 
-  test("S-04: 응시하지 않은 출제자2는 문항을 받지 못함", async () => {
-    const { data, error } = await setter2.rpc("qz_attempt_questions", { p_contest: five.id });
-    expect(error ? "막힘" : (data as unknown[]).length).toSatisfy((v) => v === "막힘" || v === 0);
+  test("S-04: 응시하지 않은 출제자2와 응시자1은 문항을 받지 못함", async () => {
+    for (const client of [setter2, player1]) {
+      const { data, error } = await client.rpc("qz_attempt_questions", { p_contest: five.id });
+      expect(error ? "막힘" : (data as unknown[]).length).toSatisfy((v) => v === "막힘" || v === 0);
+    }
   });
 
   test("R-13-b: 번호 0은 막힘, 응시는 그대로 미제출", async () => {

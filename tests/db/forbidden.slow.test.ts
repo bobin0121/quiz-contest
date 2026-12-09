@@ -63,6 +63,10 @@ test(
       const ahead = rows.filter((o) => o.score > r.score || (o.score === r.score && o.elapsed < r.elapsed)).length;
       expect(r.rank).toBe(ahead + 1);
     }
+    // T-07: 걸린 시간은 submitted_at - started_at의 초를 소수점 아래 버린 값이다.
+    const { data: t1 } = await player1.from("qz_attempts").select("started_at, submitted_at").eq("contest_id", a.id).single();
+    const ms = new Date(t1!.submitted_at as string).getTime() - new Date(t1!.started_at as string).getTime();
+    expect(rows.find((r) => r.display_name === "응시자1")?.elapsed).toBe(Math.floor(ms / 1000));
     const tie = rows.filter((r) => r.display_name !== "응시자3").map((r) => r.elapsed);
     console.log(tie[0] === tie[1] ? `T-06: 응시자1, 2가 같은 elapsed(${tie[0]}초), 순위 ${rows.map((r) => r.rank).join(", ")}` : `T-06: 같은 elapsed가 나오지 않음(${tie.join(", ")}초), 다시 돌려야 함`);
 
@@ -79,7 +83,9 @@ test(
 
     // A-05: 공개 뒤 응시자1은 정답 번호를 받고, 응시하지 않은 응시자3(대회 b)과 출제자2는 빈 결과다.
     const mine = await player1.rpc("qz_my_answers", { p_contest: a.id });
-    expect((mine.data as { correct_choice: number | null }[]).every((r) => r.correct_choice !== null)).toBe(true);
+    const mineRows = mine.data as { correct_choice: number | null }[];
+    expect(mineRows).toHaveLength(5);
+    expect(mineRows.every((r) => r.correct_choice !== null)).toBe(true);
     expect((await player3.rpc("qz_my_answers", { p_contest: b.id })).data).toEqual([]);
     expect((await setter2.rpc("qz_my_answers", { p_contest: a.id })).data).toEqual([]);
   },
