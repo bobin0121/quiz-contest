@@ -1,6 +1,7 @@
 // 2026-12-08 13:49 KST
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { toBlockedMessage } from "@/lib/result";
@@ -25,6 +26,23 @@ export async function signIn(_prev: ResultState, formData: FormData): Promise<Re
   if (error) return { result: LOGIN_FAILED };
 
   redirect("/");
+}
+
+// 깃허브 로그인(DESIGN 6.3). 돌아올 주소는 지금 요청의 주소로 정한다(로컬과 배포에서 같은 코드).
+// PKCE 코드 검증 값은 서버 클라이언트가 쿠키에 쓴다.
+export async function signInWithGithub(_prev: ResultState): Promise<ResultState> {
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  if (!host) return { result: "실패: 깃허브 로그인을 시작하지 못했습니다." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "github",
+    options: { redirectTo: `${proto}://${host}/auth/callback` },
+  });
+  if (error || !data.url) return { result: "실패: 깃허브 로그인을 시작하지 못했습니다." };
+  redirect(data.url);
 }
 
 export async function signOut(): Promise<void> {

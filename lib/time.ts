@@ -50,3 +50,8 @@ const KST = new Intl.DateTimeFormat("ko-KR", {
 export function formatKst(iso: string): string {
   return KST.format(new Date(iso));
 }
+
+// datetime-local 칸의 처음 값(YYYY-MM-DDTHH:mm, 한국 시각). 한국은 서머타임이 없어 9시간을 더한다.
+export function toKstInput(iso: string): string {
+  return new Date(new Date(iso).getTime() + 9 * 60 * 60_000).toISOString().slice(0, 16);
+}
