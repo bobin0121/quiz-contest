@@ -1,5 +1,6 @@
 // 2026-12-10 00:09 KST
-// 화면 이탈 규칙(lib/leave.ts). 2026-12-10 크롬에서 탭을 4~5번 바꿨는데 1번만 기록된 문제의 재현 시험.
+// 화면 이탈 규칙(lib/leave.ts). 돌아올 때 신호 순서가 여러 가지여도 매번 세는지 본다.
+// 처음 「크롬에서 1번만 세짐」이라 적었으나 그 시험은 Playwright 자동화 창이었다(docs/PLAN.md 작업 14).
 import { describe, expect, test } from "vitest";
 import { leaveStep, type LeaveEvent } from "@/lib/leave";
 

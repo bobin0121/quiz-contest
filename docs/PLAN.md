@@ -338,6 +338,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 - 확인: 로컬에서 응시 중 탭을 바꿨다 돌아오면 횟수가 1 늘고, 출제자 목록의 `leave-count`가 같음
 - 찾은 문제(2026-12-10 00:06, 배포 `05767c3`, 커밋 `31e1de1`): 크롬에서 응시자1이 응시 중 다른 탭에 4~5번 다녀왔는데(사용자 알림) Supabase MCP로 읽은 `leave_count`가 1. Supabase 요청 기록(edge_logs)에서 그 응시의 `qz_record_leave`는 00:06:01 1번(200)과 제출 뒤 00:06:25 1번(400)뿐. 처음 기록한 뒤 `away`가 되돌아가지 않음. Playwright 창(응시자3, 6번 이동, 기록 2)은 탭 전환과 프로그램 전환 4번 동안 blur, focus, visibilitychange가 0개라 이 시험에 쓸 수 없음. 위의 결과(00:03 기록)는 화면과 목록의 값이 같음만 본 것이고, 탭을 바꿀 때마다 1씩 느는지는 시험하지 않았음.
 - 고침(사용자 요청 2026-12-10, 브랜치 `fix/leave-count`): 규칙을 `lib/leave.ts`로 옮기고, 돌아옴을 「보이는 상태의 focus나 visibilitychange」로 바꿈(초점을 함께 요구하지 않음). 재현 시험 `tests/unit/leave.test.ts` 5건은 고치기 전 규칙에서 2건 실패(「expected 1 to be 5」, 「expected 1 to be 4」), 고친 뒤 단위 시험 32건 통과, `tsc --noEmit`와 `npm run build` 통과.
+- 바로잡음(2026-12-10 00:45, 고치기 전 판 `3718145`): 위 「찾은 문제」의 「크롬에서 응시자1이」는 틀렸을 가능성이 큼. 사용자가 「크롬」이라 한 창은 Playwright가 띄운 자동화 크롬이었음(Playwright MCP 탭 목록에 응시한 `localhost:3000/contests/e4bd226a-…` 탭 2개, 앞서 받은 캡처의 「지원되지 않는 명령줄 플래그(--disable-blink-features=AutomationControlled)」 경고). 로컬 앱(고친 코드)에 임시 진단을 넣어 본 결과, 그 창에서 응시자3이 4번 다녀오는 동안(00:43:56~00:44:54) 기록기는 붙었으나(`mounted`) blur, focus, visibilitychange는 0개, `leave_count` 0. 앱 안 브라우저 창(응시자2, 4~5번)은 2. 따라서 진짜 크롬에서는 고치기 전과 뒤 모두 시험하지 않았고, `3718145`의 고침이 필요한지도 확인하지 않음.
 - [ ] 배포 뒤 크롬에서 탭을 여러 번 바꿔 `leave_count`와 출제자 목록의 `leave-count`가 이동 횟수와 같은지 확인(미확인)
 
 ### 작업 15: AI 초안
