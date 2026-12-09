@@ -364,23 +364,30 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 ### 작업 17: 금지 요청 전체 시험
 
 - [ ] `docs/TEST-PLAN.md`의 금지 동작 표를 모두 돈다. 로컬은 `npm run test:db`(느린 시험 포함)
+  - 진행(2026-12-09): 빠진 줄을 `tests/db/forbidden.test.ts`, `tests/db/forbidden.slow.test.ts`, `tests/db/anon/write.test.ts`로 더함(`efa7a42`, `948c64d`). 클로드가 `test:db:anon` 27건, `anon/write.test.ts` 5건, 단위 27건 통과를 봄. S-10 ① 0개, ② 0개(③은 확인하지 않음). 로그인 시험은 사용자 실행 대기.
 - [ ] 배포 앱에서 로그인한 상태의 직접 요청은 사용자가 자기 브라우저 콘솔에서 돌린다. 클로드는 붙여 넣을 코드를 준다(DESIGN 8절)
+  - 진행(2026-12-09): `tests/console/forbidden-requests.js`를 씀. 이 앱의 브라우저 묶음에는 Supabase 키가 없어 publishable 키를 사용자가 붙여 넣게 함. 사용자 실행 대기.
 - [ ] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
 - [ ] `qa-engineer`에게 허점을 찾게 하고, 지적마다 직접 요청으로 확인한다. 틀린 곳은 `CLAUDE.md` 3절대로 멈춘다
+  - 진행(2026-12-09): 지적 7묶음. 5(a)는 `leaderboard.test.ts` 37~42행이 외부인 호출과 키 4개를 보므로 받지 않음. 5(c)~(g)는 시험을 보강함(`948c64d`). 7(a)는 공고 2.2절 5번이 제출 응답의 「지각」만 요구해 받지 않음. 1(승인과 자료 저장의 경합), 2(응시 시작과 승인 취소의 경합)는 재현하지 않았고 사용자에게 보고함. 3(외부인의 `setter_id` 읽기)은 해석이 필요해 사용자에게 물음.
 - 확인: TEST-PLAN의 줄마다 실행한 명령과 출력이 남음
 
 ### 작업 18: 채점용 계정 확인과 표지 점검
 
 - [ ] 사용자: 배포 앱에서 채점용 계정 5개(작업 0에서 만듦)로 각각 로그인해 본다. 역할 선택 화면이 나오지 않아야 한다
-- [ ] Supabase MCP로 5개의 `qz_profiles` 행(표시 이름, 역할)이 공고 표와 같은지 조회한다
+- [x] Supabase MCP로 5개의 `qz_profiles` 행(표시 이름, 역할)이 공고 표와 같은지 조회한다
+  - 결과(2026-12-09): Supabase MCP 조회에서 5개 모두 이메일, 표시 이름(출제자1, 출제자2, 응시자1, 응시자2, 응시자3), 역할(setter 2개, player 3개)이 공고 4.2절 1번 표와 같고, 가입 확인이 끝났으며 provider는 email.
 - [ ] 사용자: 화면마다(첫 화면 외부인, 출제자 첫 화면, 주인 대회 화면, 응시 중, 제출함, 역할 선택) 2.6.11항 코드를 크롬 콘솔에서 돌린다
 - 확인: 점검 결과 캡처
 
 ### 작업 19: README, `db/schema.sql`, 서브에이전트와 스킬
 
-- [ ] `README.md`: 앱 주소, 역할마다 3줄 안팎의 쓰는 법, 접근 제한 방식 「2가지 방식을 함께 씀」, 더한 열(DESIGN 4.1), 문서 경로(4.2절 2번)
-- [ ] `db/schema.sql`: Supabase MCP로 테이블, 제약, 정책, 함수, 권한을 SQL로 내보낸다(2.7.2항). 앱 코드로 보므로 마감 전에 확정한다
-- [ ] `.claude/agents/`, `.claude/skills/`, `.claude/commands/`가 있는지 본다(3.2절 7번, 3.3절 3번)
+- [x] `README.md`: 앱 주소, 역할마다 3줄 안팎의 쓰는 법, 접근 제한 방식 「2가지 방식을 함께 씀」, 더한 열(DESIGN 4.1), 문서 경로(4.2절 2번)
+  - 결과(2026-12-09): `efa7a42`에 씀. 앱 주소, 출제자, 응시자, 외부인의 쓰는 법, 접근 제한 방식 「2가지 방식을 함께 씀」, 더한 열 표, 문서 경로, 로컬 시험 명령.
+- [x] `db/schema.sql`: Supabase MCP로 테이블, 제약, 정책, 함수, 권한을 SQL로 내보낸다(2.7.2항). 앱 코드로 보므로 마감 전에 확정한다
+  - 결과(2026-12-09): `efa7a42`에 씀. Supabase MCP의 카탈로그 조회로 내보냄. 함수 23개는 함수마다, 테이블과 정책은 묶어서 DB에서 낸 md5와 파일의 md5가 같음을 확인함. 마감 판에서 다시 내보내 같은 방법으로 맞대야 함(아직 하지 않음).
+- [x] `.claude/agents/`, `.claude/skills/`, `.claude/commands/`가 있는지 본다(3.2절 7번, 3.3절 3번)
+  - 결과(2026-12-09): `git ls-files`에 서브에이전트 5개, 스킬 `qz-rule-test`, 커스텀 명령어 `secret-check`가 나옴.
 - 확인: `git ls-files docs/PRD.md docs/DESIGN.md docs/PLAN.md docs/TEST-PLAN.md CLAUDE.md README.md db/schema.sql .claude` 출력에 모두 나옴
 
 ### 작업 20: 보고서
