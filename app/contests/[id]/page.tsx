@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatKst } from "@/lib/time";
 import { OwnerPanel, type SetterQuestion } from "./OwnerPanel";
-import { PlayerPanel, type AttemptQuestion } from "./PlayerPanel";
+import { PlayerPanel, type AttemptQuestion, type MyAnswer } from "./PlayerPanel";
 
 type LeaderboardRow = { rank: number; display_name: string; score: number; elapsed: number };
 
@@ -47,6 +47,13 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
     const { data } = await supabase.rpc("qz_attempt_questions", { p_contest: id });
     attemptQuestions = (data ?? []) as AttemptQuestion[];
   }
+  // 제출했으면 내 답안을 그린다. 정답은 공개 시각 뒤에만 함수가 담아 준다(2.3절 1, 2번).
+  let myAnswers: MyAnswer[] = [];
+  if (state === "submitted") {
+    const { data } = await supabase.rpc("qz_my_answers", { p_contest: id });
+    myAnswers = (data ?? []) as MyAnswer[];
+  }
+  const revealAt = formatKst(new Date(new Date(contest.ends_at).getTime() + 300_000).toISOString());
   const isPlayerSide = state === "ready" || state === "attempting" || state === "submitted";
 
   // 순위표는 외부인을 포함해 모두에게 보인다(2.3절 4번). 제한 시간 안에 낸 응시만 함수가 돌려준다.
@@ -64,7 +71,13 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
       {owner ? (
         <OwnerPanel contestId={id} source={owner.source} questions={owner.questions} />
       ) : isPlayerSide ? (
-        <PlayerPanel contestId={id} state={state} questions={attemptQuestions} />
+        <PlayerPanel
+          contestId={id}
+          state={state}
+          questions={attemptQuestions}
+          answers={myAnswers}
+          revealAt={revealAt}
+        />
       ) : (
         <p data-testid="result" aria-live="polite"></p>
       )}
