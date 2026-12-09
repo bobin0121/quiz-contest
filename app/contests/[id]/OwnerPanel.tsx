@@ -66,7 +66,6 @@ export function OwnerPanel(props: {
       <section>
         <h2>자료</h2>
         <form action={formAction} className="stack">
-          <input type="hidden" name="intent" value="source" />
           <input type="hidden" name="contest" value={contestId} />
           <label>
             대회의 자료(붙여 넣은 글)
@@ -79,9 +78,15 @@ export function OwnerPanel(props: {
               defaultValue={source}
             />
           </label>
-          <button data-testid="source-save" type="submit" disabled={pending}>
-            자료 저장
-          </button>
+          {/* 두 단추가 같은 자료 칸을 보낸다. AI 초안은 칸의 글을 먼저 저장한 뒤 부른다(DESIGN 6.4 1번). */}
+          <div className="row">
+            <button data-testid="source-save" type="submit" name="intent" value="source" disabled={pending}>
+              자료 저장
+            </button>
+            <button data-testid="ai-draft" type="submit" name="intent" value="ai" disabled={pending}>
+              {pending ? "처리 중" : "AI 초안 만들기(3개)"}
+            </button>
+          </div>
         </form>
       </section>
 

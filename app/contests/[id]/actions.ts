@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { toBlockedMessage } from "@/lib/result";
 import { parseContestTime } from "@/lib/time";
+import { requestDrafts } from "@/lib/ai/openrouter";
 import type { ResultState } from "@/app/actions";
 
 function text(formData: FormData, name: string): string {
@@ -48,6 +49,8 @@ export async function ownerAction(_prev: ResultState, formData: FormData): Promi
   let error: { message?: string } | null = null;
   let done = "";
 
+  if (intent === "ai") return { result: await makeAiDrafts(supabase, contestId, text(formData, "source")) };
+
   if (intent === "source") {
     ({ error } = await supabase.rpc("qz_save_source", { p_contest: contestId, p_text: text(formData, "source") }));
     done = "저장: 자료를 저장했습니다.";
@@ -87,6 +90,43 @@ export async function ownerAction(_prev: ResultState, formData: FormData): Promi
   if (error) return { result: toBlockedMessage(error) };
   revalidatePath(`/contests/${contestId}`);
   return { result: done };
+}
+
+const AI_FAILED = "실패: AI 초안을 만들지 못했습니다. 아래 칸에 문항을 직접 넣어 주세요.";
+
+// AI 초안(DESIGN 6.4). 오류 원문과 키는 화면과 로그에 남기지 않는다.
+async function makeAiDrafts(supabase: SupabaseClient, contestId: string, source: string): Promise<string> {
+  // 1. 자료 칸의 글을 먼저 저장한다. 비었으면 저장도 호출도 하지 않는다(PRD D-03-b).
+  if (!source.trim()) return "실패: 자료를 먼저 넣어 주세요.";
+  const saved = await supabase.rpc("qz_save_source", { p_contest: contestId, p_text: source });
+  if (saved.error) return toBlockedMessage(saved.error);
+
+  // 2. 저장된 자료를 다시 읽어 이 글로만 AI를 부른다.
+  const { data: stored } = await supabase.rpc("qz_contest_source", { p_contest: contestId });
+  if (typeof stored !== "string" || !stored.trim()) return "실패: 자료를 먼저 넣어 주세요.";
+
+  // 3~5. 오픈라우터 호출, 시간 제한, 형식 검사. 하나라도 틀리면 전체 실패다(PRD H-09).
+  const drafts = await requestDrafts(stored);
+  revalidatePath(`/contests/${contestId}`);
+  if (!drafts) return AI_FAILED;
+
+  // 6. 초안으로 저장한다. 판단 기준과 근거의 출처는 비워 둔다(PRD D-03). 승인 조건은 승인할 때 걸린다.
+  let count = 0;
+  for (const d of drafts) {
+    const { error } = await supabase.rpc("qz_save_question", {
+      p_contest: contestId,
+      p_body: d.body,
+      p_choices: d.choices,
+      p_correct: d.correct,
+      p_criterion: "",
+      p_evidence: d.evidence,
+      p_evidence_source: "",
+      p_origin: "ai",
+    });
+    if (error) break;
+    count++;
+  }
+  return count > 0 ? `저장: 초안 ${count}개를 만들었습니다.` : AI_FAILED;
 }
 
 // 응시 시작과 제출(DESIGN 6.3). 시각, 점수, 지각 여부는 DB 함수가 정한다(2.2절 5, 6번).

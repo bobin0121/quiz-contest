@@ -324,9 +324,10 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 **파일:** `lib/ai/drafts.ts`, `lib/ai/openrouter.ts`, `tests/unit/drafts.test.ts`, `app/contests/[id]/actions.ts`
 
-- [ ] 시험을 먼저 쓴다(`drafts.test.ts`): 정상 배열 3개 → 3개. 선택지 3개인 원소가 하나라도 있음 → `null`. 정답 5 → `null`. JSON이 아님 → `null`. 본문이 1,001자 → `null`. 선택지가 201자 → `null`. 근거 문장이 1,001자 → `null`
-- [ ] `requestDrafts`: DESIGN 6.4의 3~5번. 시간 제한 값은 Vercel 함수 제한보다 짧게. 모델은 오픈라우터로 실제로 불러 본 뒤 정하고 사용자에게 알린다(D-02)
-- [ ] 서버 액션: DESIGN 6.4의 1, 2, 6, 7번. 자료가 없으면 부르지 않고 「실패: 자료를 먼저 넣어 주세요.」
+- [x] 시험을 먼저 쓴다(`drafts.test.ts`): 정상 배열 3개 → 3개. 선택지 3개인 원소가 하나라도 있음 → `null`. 정답 5 → `null`. JSON이 아님 → `null`. 본문이 1,001자 → `null`. 선택지가 201자 → `null`. 근거 문장이 1,001자 → `null`
+- [x] `requestDrafts`: DESIGN 6.4의 3~5번. 시간 제한 값은 Vercel 함수 제한보다 짧게. 모델은 오픈라우터로 실제로 불러 본 뒤 정하고 사용자에게 알린다(D-02)
+- [x] 서버 액션: DESIGN 6.4의 1, 2, 6, 7번. 자료가 없으면 부르지 않고 「실패: 자료를 먼저 넣어 주세요.」
+  - 결과(2026-12-09): 모델은 `openai/gpt-4o-mini`(D-02). 임시 시험으로 두 번 불러 6.3초, 3.2초에 초안 3개씩, 근거 문장 6개 모두 자료 안. 틀린 키(`OPENROUTER_API_KEY=invalid`)는 329ms에 null, 출력의 `sk-or-v1-` 0개. 단위 시험 27건 통과, `npm run build` 성공, `.next/static`의 `OPENROUTER` 0개. 시간 제한은 25초, 대회 화면 `maxDuration` 60초. 화면의 성공, 실패 문구는 작업 16에서 확인. 확인 중 클로드가 `OPENROUTER_MODEL` 값을 출력했는데 그 칸에 키가 들어 있어 대화 기록에 키가 남음. 사용자가 그 키를 폐기하고 새 키를 만듦(Vercel 값은 아직).
 - 확인: `npm test` 통과. 로컬에서 성공하면 초안 카드 3개가 생김. 키를 틀리게 한 실행(`OPENROUTER_API_KEY=invalid npm run dev`)에서 「실패: AI 초안을 만들지 못했습니다. 아래 칸에 문항을 직접 넣어 주세요.」가 보이고, 서버 로그에 키가 없음
 
 ### 작업 16: 2단계 배포와 Playwright 시험(대화 화면 C)

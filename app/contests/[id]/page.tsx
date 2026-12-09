@@ -7,6 +7,10 @@ import { PlayerPanel, type AttemptQuestion, type MyAnswer } from "./PlayerPanel"
 
 type LeaderboardRow = { rank: number; display_name: string; score: number; elapsed: number };
 
+// 이 화면의 서버 액션(AI 초안 포함)이 쓰는 Vercel 함수의 제한 시간(초). AI 호출은 25초에서 끊는다(DESIGN 6.4 4번).
+// 실제 제한 시간은 배포 뒤 확인한다(PLAN 작업 16).
+export const maxDuration = 60;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // 대회 화면(DESIGN 6.2). 대회 정보는 외부인도 본다(공고 2.1절).
