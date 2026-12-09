@@ -313,10 +313,11 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 ### 작업 14: 화면 이탈과 응시 목록
 
-- [ ] 함수 `qz_record_leave`, `qz_contest_attempts`
-- [ ] 시험: 제출한 뒤 `qz_record_leave` → `QZ_BLOCKED`. `setter2`, `player1`이 `qz_contest_attempts` → `QZ_BLOCKED`. 결과에 이메일과 사용자 번호가 없음
-- [ ] `LeaveTracker.tsx`: DESIGN 6.5대로 벗어날 때 한 번만 서버 액션을 부름. 횟수 안내 문구
-- [ ] 주인 부분 응시 목록: 이름, 상태, 시작 시각, `leave-count`
+- [x] 함수 `qz_record_leave`, `qz_contest_attempts`
+- [x] 시험: 제출한 뒤 `qz_record_leave` → `QZ_BLOCKED`. `setter2`, `player1`이 `qz_contest_attempts` → `QZ_BLOCKED`. 결과에 이메일과 사용자 번호가 없음
+- [x] `LeaveTracker.tsx`: DESIGN 6.5대로 벗어날 때 한 번만 서버 액션을 부름. 횟수 안내 문구
+- [x] 주인 부분 응시 목록: 이름, 상태, 시작 시각, `leave-count`
+  - 결과(2026-12-09): 마이그레이션 `20261209144024_qz_leave_fns` 적용. 외부인 시험 27건 통과(작업 12~14의 새 함수 7개와 내부 도우미 2개가 모두 권한 오류). 로그인 시험 `leave.test.ts` 7건과 탭 전환 확인은 사용자 실행 대기(작업 16에 모음).
 - 확인: 로컬에서 응시 중 탭을 바꿨다 돌아오면 횟수가 1 늘고, 출제자 목록의 `leave-count`가 같음
 
 ### 작업 15: AI 초안

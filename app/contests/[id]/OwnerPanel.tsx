@@ -3,6 +3,7 @@
 
 import { useActionState } from "react";
 import type { ResultState } from "@/app/actions";
+import { formatKst } from "@/lib/time";
 import { ownerAction } from "./actions";
 
 export type SetterQuestion = {
@@ -16,6 +17,10 @@ export type SetterQuestion = {
   evidence_source: string;
 };
 
+export type ContestAttempt = { display_name: string; status: string; started_at: string; leave_count: number };
+
+const STATUS_LABEL: Record<string, string> = { attempting: "진행 중", submitted: "제출", late: "지각" };
+
 const initial: ResultState = { result: "" };
 
 // 대회 화면의 주인 부분(DESIGN 6.2, 6.6). 이 화면의 result는 여기 하나뿐이다.
@@ -23,10 +28,11 @@ export function OwnerPanel(props: {
   contestId: string;
   source: string;
   questions: SetterQuestion[];
+  attempts: ContestAttempt[];
   startsInput: string;
   endsInput: string;
 }) {
-  const { contestId, source, questions, startsInput, endsInput } = props;
+  const { contestId, source, questions, attempts, startsInput, endsInput } = props;
   const [state, formAction, pending] = useActionState(ownerAction, initial);
   const drafts = questions.filter((q) => !q.approved);
   const approved = questions.filter((q) => q.approved);
@@ -163,6 +169,32 @@ export function OwnerPanel(props: {
             </div>
           </div>
         ))}
+      </section>
+
+      <section>
+        <h2>응시 목록({attempts.length}명)</h2>
+        {/* 화면을 벗어난 횟수는 출제자에게 보인다(공고 2.2절 8번). 이메일과 사용자 번호는 함수가 주지 않는다. */}
+        {attempts.length === 0 ? <p>아직 응시한 사람이 없습니다.</p> : null}
+        <table>
+          <thead>
+            <tr>
+              <th>이름</th>
+              <th>상태</th>
+              <th>시작 시각</th>
+              <th>화면을 벗어난 횟수</th>
+            </tr>
+          </thead>
+          <tbody>
+            {attempts.map((a, i) => (
+              <tr key={i}>
+                <td>{a.display_name}</td>
+                <td>{STATUS_LABEL[a.status] ?? a.status}</td>
+                <td>{formatKst(a.started_at)}</td>
+                <td data-testid="leave-count">{a.leave_count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </section>
     </>
   );

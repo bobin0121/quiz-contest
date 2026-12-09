@@ -123,3 +123,11 @@ export async function playerAction(_prev: ResultState, formData: FormData): Prom
 
   return { result: "막힘: 알 수 없는 요청입니다." };
 }
+
+// 화면 이탈 기록(DESIGN 6.3, 6.5). 늘리는 요청만 보내고, 새 횟수는 DB 함수가 정한다. 실패는 조용히 무시한다.
+export async function recordLeave(contestId: string): Promise<number | null> {
+  if (typeof contestId !== "string") return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("qz_record_leave", { p_contest: contestId });
+  return error || typeof data !== "number" ? null : data;
+}

@@ -4,6 +4,7 @@
 import { useActionState } from "react";
 import type { ResultState } from "@/app/actions";
 import { playerAction } from "./actions";
+import { LeaveTracker } from "./LeaveTracker";
 
 export type AttemptQuestion = {
   seq: number;
@@ -32,8 +33,9 @@ export function PlayerPanel(props: {
   questions: AttemptQuestion[];
   answers: MyAnswer[];
   revealAt: string;
+  leaveCount: number;
 }) {
-  const { contestId, state, questions, answers, revealAt } = props;
+  const { contestId, state, questions, answers, revealAt, leaveCount } = props;
   const [result, formAction, pending] = useActionState(playerAction, initial);
 
   return (
@@ -56,6 +58,7 @@ export function PlayerPanel(props: {
         <section>
           <h2>응시</h2>
           <p>제한 시간은 응시를 시작한 때부터 5분입니다. 지나서 내면 0점으로 기록됩니다.</p>
+          <LeaveTracker contestId={contestId} initialCount={leaveCount} />
           <form action={formAction}>
             <input type="hidden" name="intent" value="submit" />
             <input type="hidden" name="contest" value={contestId} />

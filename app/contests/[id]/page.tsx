@@ -2,7 +2,7 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { formatKst, toKstInput } from "@/lib/time";
-import { OwnerPanel, type SetterQuestion } from "./OwnerPanel";
+import { OwnerPanel, type ContestAttempt, type SetterQuestion } from "./OwnerPanel";
 import { PlayerPanel, type AttemptQuestion, type MyAnswer } from "./PlayerPanel";
 
 type LeaderboardRow = { rank: number; display_name: string; score: number; elapsed: number };
@@ -32,20 +32,31 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
     if (typeof data === "string") state = data;
   }
 
-  let owner: { source: string; questions: SetterQuestion[] } | null = null;
+  let owner: { source: string; questions: SetterQuestion[]; attempts: ContestAttempt[] } | null = null;
   if (state === "owner") {
-    const [{ data: source }, { data: questions }] = await Promise.all([
+    const [{ data: source }, { data: questions }, { data: attempts }] = await Promise.all([
       supabase.rpc("qz_contest_source", { p_contest: id }),
       supabase.rpc("qz_setter_questions", { p_contest: id }),
+      supabase.rpc("qz_contest_attempts", { p_contest: id }),
     ]);
-    owner = { source: typeof source === "string" ? source : "", questions: (questions ?? []) as SetterQuestion[] };
+    owner = {
+      source: typeof source === "string" ? source : "",
+      questions: (questions ?? []) as SetterQuestion[],
+      attempts: (attempts ?? []) as ContestAttempt[],
+    };
   }
 
   // 응시 중이면 들어오자마자 문항이 보인다. 제한 시간이 지나도 미제출이면 같다(2.2절 4, 5번).
   let attemptQuestions: AttemptQuestion[] = [];
+  let leaveCount = 0;
   if (state === "attempting") {
-    const { data } = await supabase.rpc("qz_attempt_questions", { p_contest: id });
+    const [{ data }, { data: attempt }] = await Promise.all([
+      supabase.rpc("qz_attempt_questions", { p_contest: id }),
+      // RLS 정책상 자기 응시만 읽힌다(DESIGN 4.4).
+      supabase.from("qz_attempts").select("leave_count").eq("contest_id", id).maybeSingle(),
+    ]);
     attemptQuestions = (data ?? []) as AttemptQuestion[];
+    leaveCount = attempt?.leave_count ?? 0;
   }
   // 제출했으면 내 답안을 그린다. 정답은 공개 시각 뒤에만 함수가 담아 준다(2.3절 1, 2번).
   let myAnswers: MyAnswer[] = [];
@@ -73,6 +84,7 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
           contestId={id}
           source={owner.source}
           questions={owner.questions}
+          attempts={owner.attempts}
           startsInput={toKstInput(contest.starts_at)}
           endsInput={toKstInput(contest.ends_at)}
         />
@@ -83,6 +95,7 @@ export default async function ContestPage({ params }: PageProps<"/contests/[id]"
           questions={attemptQuestions}
           answers={myAnswers}
           revealAt={revealAt}
+          leaveCount={leaveCount}
         />
       ) : (
         <p data-testid="result" aria-live="polite"></p>
