@@ -363,7 +363,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 ### 작업 17: 금지 요청 전체 시험
 
-- [ ] `docs/TEST-PLAN.md`의 금지 동작 표를 모두 돈다. 로컬은 `npm run test:db`(느린 시험 포함)
+- [x] `docs/TEST-PLAN.md`의 금지 동작 표를 모두 돈다. 로컬은 `npm run test:db`(느린 시험 포함)
   - 진행(2026-12-09): 빠진 줄을 `tests/db/forbidden.test.ts`, `tests/db/forbidden.slow.test.ts`, `tests/db/anon/write.test.ts`로 더함(`efa7a42`, `948c64d`). 클로드가 `test:db:anon` 27건, `anon/write.test.ts` 5건, 단위 27건 통과를 봄. S-10 ① 0개, ② 0개(③은 확인하지 않음). 로그인 시험은 사용자 실행 대기.
   - 사용자 실행(2026-12-09, 터미널): `forbidden.test.ts` 23건 통과(20:04). `forbidden.slow.test.ts` 통과(20:08 시작, T-06 「응시자1, 2가 같은 elapsed(0초), 순위 1, 1, 3」). `npm.cmd run test:db`(20:07)는 88건 통과, 2건 실패, 5건 건너뜀. 실패와 건너뜀은 모두 `player1 로그인 실패: Request rate limit reached`(`access.test.ts`, `role.test.ts`). 같은 두 파일을 따로 다시 돌려 7건 통과(20:14).
   - 사용자 실행(2026-12-09 21:03 시작, 대회 행 잠금 뒤 `034bf8e`): `npm.cmd run test:db:slow` 4개 파일 4건 모두 통과(697.78초). `question.slow`, `attempt.slow`, `answers.slow`, `forbidden.slow`(T-06 「응시자1, 2가 같은 elapsed(3초), 순위 1, 1, 3」). 같은 터미널의 `git log -1 --oneline` 출력은 화면이 다시 그려지며 지워져 읽지 못함.
@@ -375,7 +375,9 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 근거: 공고에 콘솔 시험 요구가 없음(콘솔 화면은 1.2절 3번, 3.3절 5번 나.의 증거 종류 가운데 하나). 채점의 허점 점검은 publishable 키로 Supabase에 바로 보내는 요청(3.1.1항, 4.1절 3번). 콘솔과 `tests/db` 모두 같은 Supabase에 같은 사용자의 토큰으로 가고 DB는 `auth.uid()`, 권한, RLS로만 판단함. 다른 점은 토큰을 얻는 길(앱 로그인 쿠키, `signInWithPassword`)뿐임.
   - 대조: 콘솔 코드의 항목 가운데 테이블 직접 쓰기, `select=correct_choice`, 남의 대회 함수(`qz_setter_questions`, `qz_contest_source`, `qz_save_source`, `qz_update_contest_times`, `qz_contest_attempts`), 응시 없는 함수(`qz_my_answers`, `qz_attempt_questions`, `qz_record_leave`), 역할 다시 고르기는 `forbidden`, `question`, `edit`, `leave`, `answers`, `attempt`, `role` 시험이 이미 확인함(사용자 실행 20:28 `test:db` 95건 통과, `forbidden.slow` 통과). 빠졌던 3가지(남의 대회 `select=*`, 끝난 남의 대회의 주인용 함수, 로그인한 사용자의 `source_text` 읽기)는 `tests/db/console-gap.test.ts`로 더함. 사용자 실행(2026-12-09 21:16, 같은 터미널 `git log -1 --oneline` 출력 `32b9953`): 4건 모두 통과(3.53초).
   - 공고 3.3절 4번의 MCP 대화 화면 3가지와 3.3절 5번의 증거 절차는 바꾸지 않음.
-- [ ] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
+- [x] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
+  - 결과(2026-12-09): 다른 출제자와 응시자의 `qz_questions` 읽기는 빈 배열, `qz_setter_questions`는 막힘(`question.test.ts`, `console-gap.test.ts`), 공개 전 `qz_my_answers`의 정답 번호는 null(`answers.slow.test.ts`), 외부인은 셋 다 권한 오류(`anon/access`, `anon/question`, `anon/rest`). 사용자 실행 `test:db` 95건(20:28), `test:db:slow` 4건(21:03), `console-gap` 4건(21:16), 클로드 실행 `test:db:anon` 33건 모두 통과.
+  - S-07(2026-12-09 21:43, 배포 `4a3d5b6`, Playwright MCP, 출제자1 로그인은 사용자): 본문 `<img src=x onerror=alert(1)>`, 선택지 `<script>alert(2)</script>`, `<b>굵게</b>`, 근거 `<svg onload=alert(3)>`을 저장하고 대회 화면을 다시 여니 4개 모두 글자 그대로 보이고, `img[src=x]`, `svg[onload]`, `b`, `script` 요소는 0개, 경고 창 없음. S-10(21:44, 클로드): ① 앱 코드의 `service_role|SECRET_KEY` 0개 ② `npm run build` 뒤 `.next/static`의 `OPENROUTER` 0개. ③ 서버 로그는 확인하지 않음.
 - [ ] `qa-engineer`에게 허점을 찾게 하고, 지적마다 직접 요청으로 확인한다. 틀린 곳은 `CLAUDE.md` 3절대로 멈춘다
   - 진행(2026-12-09): 지적 7묶음. 5(a)는 `leaderboard.test.ts` 37~42행이 외부인 호출과 키 4개를 보므로 받지 않음. 5(c)~(g)는 시험을 보강함(`948c64d`). 7(a)는 공고 2.2절 5번이 제출 응답의 「지각」만 요구해 받지 않음. 1(승인과 자료 저장의 경합), 2(응시 시작과 승인 취소의 경합)는 재현하지 않았고 사용자에게 보고함. 3(외부인의 `setter_id` 읽기)은 해석이 필요해 사용자에게 물음.
   - 고침(사용자 결정 2026-12-09, 재현하지 않음): 지적 1, 2는 마이그레이션 `20261209204342_qz_contest_row_lock.sql`로 `qz_require_owner(…, true)`가 대회 행을 `for update`로, `qz_start_attempt`가 `for share`로 잠그고 시각을 `clock_timestamp()`로 봄. 지적 3은 `20261209204600_qz_anon_no_setter_id.sql`로 외부인의 `setter_id` 열 권한만 거둠.
@@ -387,7 +389,16 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 - [ ] 사용자: 배포 앱에서 채점용 계정 5개(작업 0에서 만듦)로 각각 로그인해 본다. 역할 선택 화면이 나오지 않아야 한다
 - [x] Supabase MCP로 5개의 `qz_profiles` 행(표시 이름, 역할)이 공고 표와 같은지 조회한다
   - 결과(2026-12-09): Supabase MCP 조회에서 5개 모두 이메일, 표시 이름(출제자1, 출제자2, 응시자1, 응시자2, 응시자3), 역할(setter 2개, player 3개)이 공고 4.2절 1번 표와 같고, 가입 확인이 끝났으며 provider는 email.
-- [ ] 사용자: 화면마다(첫 화면 외부인, 출제자 첫 화면, 주인 대회 화면, 응시 중, 제출함, 역할 선택) 2.6.11항 코드를 크롬 콘솔에서 돌린다
+- [x] 화면마다 2.6.11항 코드와 같은 논리로 표지를 점검한다(사용자 결정 2026-12-09: 권장 사항이므로 Playwright MCP로 점검). 처음 계획은 사용자가 크롬 콘솔에서 돌리는 것이었으나, 크롬 콘솔에서는 실행하지 않음. 역할 선택 화면은 점검하지 않음
+  - 결과(2026-12-09 21:20~21:51, 배포 build-sha `4a3d5b6`, Playwright MCP의 `browser_evaluate`로 공고 코드의 ①, ② 줄을 그대로 계산): 모든 화면에서 「② 공고에 없는 이름」은 0개, 다만 주인 화면의 승인 취소 단추 `question-unapprove` 1개(공고 2.6.5항 「승인 취소 단추를 두면 다른 표지를 붙임」).
+  - 외부인 첫 화면: `login-email`, `login-password`, `login-submit`, `login-github`, `contest-link` 89개(DB 89행, 시작 전 26, 진행 중 7, 끝남 56), `result`, `build-sha`, `submitter`(「4자리 숫자 이름」 형식). 끝난 대회: `leaderboard-row`, `rank`, `name`, `score`, `elapsed`(「1, 응시자1, 4, 53」, 숫자만).
+  - 출제자1 첫 화면: `logout`, `contest-title`, `contest-starts`(`datetime-local`), `contest-ends`, `contest-save`, `contest-link` 89개. `2026-12-09T21:40`, `T21:46`을 넣어 개최하니 대회 화면에 「21:40」, 「21:46」(한국 시각)으로 보임.
+  - 주인 대회 화면(시작 전): 문항 넣기 칸 11개, `source-text`, `source-save`, `ai-draft`, 초안마다 `question-approve`. 초안 6개 모두 본문 글과 승인 단추가 같은 카드에 있고 카드마다 본문 1개(12/04 보완 2.6.10항). 판단 기준 없는 최상급 초안 승인은 「막힘: 최상급 표현이 든 문항은 판단 기준을 적어야 합니다.」, 나머지 5개 승인 뒤 승인한 문항에는 승인 단추 없음. `start-attempt` 없음(2.1절).
+  - 응시자2: 시작 전 응시는 「막힘: 아직 시작하지 않은 대회입니다.」, 승인 문항 1개 대회는 「막힘: 승인한 문항이 5~20개일 때만 응시할 수 있습니다.」. 응시 중 화면은 `attempt-question` 5개(한 화면, 「다음」 단추 없음), 문항마다 그 안에 `answer-choice` 4개, 문항과 선택지 순서가 넣은 순서와 다름, `submit-answers`. 새로 고침하면 `start-attempt` 없이 같은 순서로 이어짐. 다른 탭에 갔다 오니 「응시 화면을 1번 벗어났습니다. 이 횟수는 출제자에게 보입니다.」.
+  - 제출함: `result` 「제출: 답안을 냈습니다.」, `my-answers` 안에 `my-score` 4와 `my-answer-row` 5개, `my-choice` 5개, 순위표 「1, 응시자2, 4, 51」. 공개 전에는 행 안에 정답, 오답, 맞음, 틀림, ✓ 글이 없고 `correct-choice` 0개(종료 뒤 21:46에도 같음).
+  - 정답 공개 뒤(21:51:22, 종료 21:46 + 300초): 내 답안 행마다 `correct-choice`가 나오고 `my-choice`와 짝이 맞음(4문항 같음, 1문항 「2000년」과 정답 「2001년」), `my-score` 4. ② 0개.
+  - 주인 화면(시작 뒤): `leave-count` 「1」(응시자2 행), 「응시 목록(1명)」. 자료 저장, 승인 취소를 누르면 「막힘: 시작 시각이 지난 대회는 고칠 수 없습니다.」(2.4절의 「누르면 막힘」).
+  - 깃허브 로그인 단추: 외부인 창에서 누르니 github.com 인증 화면으로 가고, 돌아올 주소가 `https://afternoon-xi.vercel.app/auth/callback`임(로그인은 하지 않음).
 - 확인: 점검 결과 캡처
 
 ### 작업 19: README, `db/schema.sql`, 서브에이전트와 스킬
@@ -396,6 +407,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 결과(2026-12-09): `efa7a42`에 씀. 앱 주소, 출제자, 응시자, 외부인의 쓰는 법, 접근 제한 방식 「2가지 방식을 함께 씀」, 더한 열 표, 문서 경로, 로컬 시험 명령.
 - [x] `db/schema.sql`: Supabase MCP로 테이블, 제약, 정책, 함수, 권한을 SQL로 내보낸다(2.7.2항). 앱 코드로 보므로 마감 전에 확정한다
   - 결과(2026-12-09): `efa7a42`에 씀. Supabase MCP의 카탈로그 조회로 내보냄. 함수 23개는 함수마다, 테이블과 정책은 묶어서 DB에서 낸 md5와 파일의 md5가 같음을 확인함. 마감 판에서 다시 내보내 같은 방법으로 맞대야 함(아직 하지 않음).
+  - 다시 맞댐(2026-12-09 21:25, 커밋 `4a3d5b6`): Supabase MCP 조회와 파일이 모두 같음. 테이블 5개의 열(순서까지)과 제약 28개, RLS 5개, 정책 5개(글자까지), 표와 열 권한, 함수 23개의 정의 md5와 실행 권한. DB의 색인은 기본 키와 유일 제약뿐이고 트리거와 뷰는 0개. 마이그레이션 13개가 `supabase/migrations/` 파일 13개와 같음. 마감 판에서 한 번 더 맞대야 함.
 - [x] `.claude/agents/`, `.claude/skills/`, `.claude/commands/`가 있는지 본다(3.2절 7번, 3.3절 3번)
   - 결과(2026-12-09): `git ls-files`에 서브에이전트 5개, 스킬 `qz-rule-test`, 커스텀 명령어 `secret-check`가 나옴.
 - 확인: `git ls-files docs/PRD.md docs/DESIGN.md docs/PLAN.md docs/TEST-PLAN.md CLAUDE.md README.md db/schema.sql .claude` 출력에 모두 나옴
