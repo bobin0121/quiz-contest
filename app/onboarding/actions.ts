@@ -1,6 +1,7 @@
 // 2026-12-09 14:31 KST
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { toBlockedMessage } from "@/lib/result";
@@ -21,5 +22,7 @@ export async function chooseRole(_prev: ResultState, formData: FormData): Promis
 
   const { error } = await supabase.rpc("qz_choose_role", { p_role: role, p_display_name: name });
   if (error) return { result: toBlockedMessage(error) };
+  // 머리글(레이아웃)의 「역할을 고르지 않음」이 남지 않게 레이아웃까지 다시 그린다.
+  revalidatePath("/", "layout");
   redirect("/");
 }
