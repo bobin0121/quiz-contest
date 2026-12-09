@@ -48,7 +48,7 @@
 - 단계별 문서: `docs/PRD.md`, `docs/DESIGN.md`, `docs/PLAN.md`, `docs/TEST-PLAN.md`(공고 3.3절 2번의 기본 경로)
 - DB 정의: `db/schema.sql`, 적용한 마이그레이션: `supabase/migrations/`
 - 클로드 설정: `CLAUDE.md`, 서브에이전트 `.claude/agents/`, 스킬 `.claude/skills/`, 커스텀 명령어 `.claude/commands/`
-- 시험: `tests/unit/`(단위), `tests/db/`(DB 직접 요청), `tests/console/`(배포 앱 콘솔에서 돌리는 직접 요청)
+- 시험: `tests/unit/`(단위), `tests/db/`(DB 직접 요청), `tests/console/`(배포 앱 콘솔용 직접 요청 코드, 실행하지 못해 `tests/db`로 대신함)
 
 ## 로컬에서 돌리기
 

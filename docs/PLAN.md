@@ -370,6 +370,10 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 사용자 실행(2026-12-09 20:28, 고친 판 `004dc4d`): `npm.cmd run test:db` 10개 파일 95건 모두 통과(195.99초). 그 뒤 사용자가 Supabase의 로그인 한도를 올림(사용자 알림).
 - [ ] 배포 앱에서 로그인한 상태의 직접 요청은 사용자가 자기 브라우저 콘솔에서 돌린다. 클로드는 붙여 넣을 코드를 준다(DESIGN 8절)
   - 진행(2026-12-09): `tests/console/forbidden-requests.js`를 씀. 이 앱의 브라우저 묶음에는 Supabase 키가 없어 publishable 키를 사용자가 붙여 넣게 함. 사용자 실행 대기.
+  - 바꿈(사용자 결정 2026-12-09): 브라우저 콘솔 대신 `tests/db`로 확인한다. 사용자 브라우저에서 콘솔 코드를 붙여 넣으면 `SyntaxError: Invalid or unexpected token`이 나서 실행하지 못함(원인은 확인하지 못함). **브라우저 콘솔에서는 실행하지 않음.**
+  - 근거: 공고에 콘솔 시험 요구가 없음(콘솔 화면은 1.2절 3번, 3.3절 5번 나.의 증거 종류 가운데 하나). 채점의 허점 점검은 publishable 키로 Supabase에 바로 보내는 요청(3.1.1항, 4.1절 3번). 콘솔과 `tests/db` 모두 같은 Supabase에 같은 사용자의 토큰으로 가고 DB는 `auth.uid()`, 권한, RLS로만 판단함. 다른 점은 토큰을 얻는 길(앱 로그인 쿠키, `signInWithPassword`)뿐임.
+  - 대조: 콘솔 코드의 항목 가운데 테이블 직접 쓰기, `select=correct_choice`, 남의 대회 함수(`qz_setter_questions`, `qz_contest_source`, `qz_save_source`, `qz_update_contest_times`, `qz_contest_attempts`), 응시 없는 함수(`qz_my_answers`, `qz_attempt_questions`, `qz_record_leave`), 역할 다시 고르기는 `forbidden`, `question`, `edit`, `leave`, `answers`, `attempt`, `role` 시험이 이미 확인함(사용자 실행 20:28 `test:db` 95건 통과, `forbidden.slow` 통과). 빠졌던 3가지(남의 대회 `select=*`, 끝난 남의 대회의 주인용 함수, 로그인한 사용자의 `source_text` 읽기)는 `tests/db/console-gap.test.ts`로 더함. 이 시험의 사용자 실행 결과를 기다림.
+  - 공고 3.3절 4번의 MCP 대화 화면 3가지와 3.3절 5번의 증거 절차는 바꾸지 않음.
 - [ ] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
 - [ ] `qa-engineer`에게 허점을 찾게 하고, 지적마다 직접 요청으로 확인한다. 틀린 곳은 `CLAUDE.md` 3절대로 멈춘다
   - 진행(2026-12-09): 지적 7묶음. 5(a)는 `leaderboard.test.ts` 37~42행이 외부인 호출과 키 4개를 보므로 받지 않음. 5(c)~(g)는 시험을 보강함(`948c64d`). 7(a)는 공고 2.2절 5번이 제출 응답의 「지각」만 요구해 받지 않음. 1(승인과 자료 저장의 경합), 2(응시 시작과 승인 취소의 경합)는 재현하지 않았고 사용자에게 보고함. 3(외부인의 `setter_id` 읽기)은 해석이 필요해 사용자에게 물음.
