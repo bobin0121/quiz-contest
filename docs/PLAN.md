@@ -336,6 +336,9 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 결과(2026-12-09): 마이그레이션 `20261209144024_qz_leave_fns` 적용. 외부인 시험 27건 통과(작업 12~14의 새 함수 7개와 내부 도우미 2개가 모두 권한 오류). 로그인 시험 `leave.test.ts` 7건과 탭 전환 확인은 사용자 실행 대기(작업 16에 모음).
   - 결과(2026-12-09 배포 앱(`build-sha` `3319389`) Playwright MCP): 출제자1의 응시 목록에 「응시자1, 제출, 2026. 12. 09. 18:45, 2」, `leave-count` 1개로 응시자 화면의 횟수와 같음.
 - 확인: 로컬에서 응시 중 탭을 바꿨다 돌아오면 횟수가 1 늘고, 출제자 목록의 `leave-count`가 같음
+- 찾은 문제(2026-12-10 00:06, 배포 `05767c3`, 커밋 `31e1de1`): 크롬에서 응시자1이 응시 중 다른 탭에 4~5번 다녀왔는데(사용자 알림) Supabase MCP로 읽은 `leave_count`가 1. Supabase 요청 기록(edge_logs)에서 그 응시의 `qz_record_leave`는 00:06:01 1번(200)과 제출 뒤 00:06:25 1번(400)뿐. 처음 기록한 뒤 `away`가 되돌아가지 않음. Playwright 창(응시자3, 6번 이동, 기록 2)은 탭 전환과 프로그램 전환 4번 동안 blur, focus, visibilitychange가 0개라 이 시험에 쓸 수 없음. 위의 결과(00:03 기록)는 화면과 목록의 값이 같음만 본 것이고, 탭을 바꿀 때마다 1씩 느는지는 시험하지 않았음.
+- 고침(사용자 요청 2026-12-10, 브랜치 `fix/leave-count`): 규칙을 `lib/leave.ts`로 옮기고, 돌아옴을 「보이는 상태의 focus나 visibilitychange」로 바꿈(초점을 함께 요구하지 않음). 재현 시험 `tests/unit/leave.test.ts` 5건은 고치기 전 규칙에서 2건 실패(「expected 1 to be 5」, 「expected 1 to be 4」), 고친 뒤 단위 시험 32건 통과, `tsc --noEmit`와 `npm run build` 통과.
+- [ ] 배포 뒤 크롬에서 탭을 여러 번 바꿔 `leave_count`와 출제자 목록의 `leave-count`가 이동 횟수와 같은지 확인(미확인)
 
 ### 작업 15: AI 초안
 
