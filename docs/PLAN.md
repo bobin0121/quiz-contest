@@ -377,10 +377,11 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 공고 3.3절 4번의 MCP 대화 화면 3가지와 3.3절 5번의 증거 절차는 바꾸지 않음.
 - [x] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
   - 결과(2026-12-09): 다른 출제자와 응시자의 `qz_questions` 읽기는 빈 배열, `qz_setter_questions`는 막힘(`question.test.ts`, `console-gap.test.ts`), 공개 전 `qz_my_answers`의 정답 번호는 null(`answers.slow.test.ts`), 외부인은 셋 다 권한 오류(`anon/access`, `anon/question`, `anon/rest`). 사용자 실행 `test:db` 95건(20:28), `test:db:slow` 4건(21:03), `console-gap` 4건(21:16), 클로드 실행 `test:db:anon` 33건 모두 통과.
-  - S-07(2026-12-09 21:43, 배포 `4a3d5b6`, Playwright MCP, 출제자1 로그인은 사용자): 본문 `<img src=x onerror=alert(1)>`, 선택지 `<script>alert(2)</script>`, `<b>굵게</b>`, 근거 `<svg onload=alert(3)>`을 저장하고 대회 화면을 다시 여니 4개 모두 글자 그대로 보이고, `img[src=x]`, `svg[onload]`, `b`, `script` 요소는 0개, 경고 창 없음. S-10(21:44, 클로드): ① 앱 코드의 `service_role|SECRET_KEY` 0개 ② `npm run build` 뒤 `.next/static`의 `OPENROUTER` 0개. ③ 서버 로그는 확인하지 않음.
+  - S-07(2026-12-09 21:43, 배포 `4a3d5b6`, Playwright MCP, 출제자1 로그인은 사용자): 본문 `<img src=x onerror=alert(1)>`, 선택지 `<script>alert(2)</script>`, `<b>굵게</b>`, 근거 `<svg onload=alert(3)>`을 저장하고 대회 화면을 다시 여니 4개 모두 글자 그대로 보이고, `img[src=x]`, `svg[onload]`, `b`, `script` 요소는 0개, 경고 창 없음. S-10(21:44, 클로드): ① 앱 코드의 `service_role|SECRET_KEY` 0개 ② `npm run build` 뒤 `.next/static`의 `OPENROUTER` 0개. ③ 2026-12-09 22:11 커밋 `529b0f4`에서 임시 Vitest 파일로 `requestDrafts`를 가짜 키(`sk-or-v1-` 뒤 0 64개)와 없는 모델로 부르니 0.36초 만에 null(실패)이고, 시험 출력 전체의 `sk-or-v1-` 개수 0(임시 파일은 지움). 배포 앱(Vercel)의 실행 로그는 클로드가 열 수 없어 확인하지 않음.
 - [ ] `qa-engineer`에게 허점을 찾게 하고, 지적마다 직접 요청으로 확인한다. 틀린 곳은 `CLAUDE.md` 3절대로 멈춘다
   - 진행(2026-12-09): 지적 7묶음. 5(a)는 `leaderboard.test.ts` 37~42행이 외부인 호출과 키 4개를 보므로 받지 않음. 5(c)~(g)는 시험을 보강함(`948c64d`). 7(a)는 공고 2.2절 5번이 제출 응답의 「지각」만 요구해 받지 않음. 1(승인과 자료 저장의 경합), 2(응시 시작과 승인 취소의 경합)는 재현하지 않았고 사용자에게 보고함. 3(외부인의 `setter_id` 읽기)은 해석이 필요해 사용자에게 물음.
   - 고침(사용자 결정 2026-12-09, 재현하지 않음): 지적 1, 2는 마이그레이션 `20261209204342_qz_contest_row_lock.sql`로 `qz_require_owner(…, true)`가 대회 행을 `for update`로, `qz_start_attempt`가 `for share`로 잠그고 시각을 `clock_timestamp()`로 봄. 지적 3은 `20261209204600_qz_anon_no_setter_id.sql`로 외부인의 `setter_id` 열 권한만 거둠.
+  - 경합 재현(2026-12-09 22:10 사용자 결정): 재현하지 않음. 공개 키 요청은 요청 하나가 트랜잭션 하나라 잠금을 쥐고 기다리게 만들 수 없고, MCP로 두 SQL을 동시에 보내는 방법은 쓰지 않기로 함. 따라서 경합이 막혔는지는 확인하지 못함.
   - 확인(클로드): Supabase MCP로 외부인 `setter_id` 권한 false, `title` true, 로그인한 사용자 `setter_id` true, 함수 실행 권한 그대로. 출제자1로 정한 읽기 전용 호출에서 `qz_contest_source`, `qz_setter_questions`(3행), `qz_contest_attempts`(1행), 시작 전 대회의 `qz_require_owner(…, true)`가 오류 없이 끝남. `test:db:anon` 33건 통과(외부인 `setter_id` 읽기는 42501). 배포 앱 외부인 창에서 첫 화면 `contest-link` 82개(DB 82행), 로그인 칸 4개, 끝난 대회 화면 200과 순위표 「1, 응시자1, 4, 53」, 시작 전 대회 화면 200. 경합이 막혔는지는 재현하지 않아 확인하지 않음.
 - 확인: TEST-PLAN의 줄마다 실행한 명령과 출력이 남음
 
@@ -400,6 +401,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 정답 공개 뒤(21:51:22, 종료 21:46 + 300초): 내 답안 행마다 `correct-choice`가 나오고 `my-choice`와 짝이 맞음(4문항 같음, 1문항 「2000년」과 정답 「2001년」), `my-score` 4. ② 0개.
   - 주인 화면(시작 뒤): `leave-count` 「1」(응시자2 행), 「응시 목록(1명)」. 자료 저장, 승인 취소를 누르면 「막힘: 시작 시각이 지난 대회는 고칠 수 없습니다.」(2.4절의 「누르면 막힘」).
   - 깃허브 로그인 단추: 외부인 창에서 누르니 github.com 인증 화면으로 가고, 돌아올 주소가 `https://afternoon-xi.vercel.app/auth/callback`임(로그인은 하지 않음).
+  - 역할 고르기 화면(2026-12-09 22:11, 커밋 `529b0f4`): 프로필 없는 계정이 없어 배포 화면은 열지 못함(시험용 계정은 만들지 않음, DESIGN 8절). 공고 2.6절에는 이 화면 전용 표지가 없고, 2.6.9항의 `build-sha`, `submitter`는 모든 경로가 함께 쓰는 루트 레이아웃(`app/onboarding`에는 레이아웃 파일 없음)에서 나오며 위 화면들에서 모두 보임. 화면 본문인 `RoleForm`은 임시 Vitest 파일에서 `renderToStaticMarkup`으로 렌더링해 셈: ① `result`, ② 0개, 라디오 2개, 표시 이름 칸 있음(임시 파일은 지움).
 - 확인: 점검 결과 캡처
 
 ### 작업 19: README, `db/schema.sql`, 서브에이전트와 스킬
