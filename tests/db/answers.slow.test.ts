@@ -22,6 +22,7 @@ test(
     const endsAt = contest.startsAt + lengthMs;
     await waitUntil(endsAt + 60_000);
     const before = await player3.rpc("qz_my_answers", { p_contest: contest.id });
+    expect(before.data).toHaveLength(5);
     expect((before.data as { correct_choice: number | null }[]).every((r) => r.correct_choice === null)).toBe(true);
 
     await waitUntil(endsAt + 305_000);

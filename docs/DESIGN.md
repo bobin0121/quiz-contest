@@ -173,7 +173,7 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 
 | 테이블 | 주는 권한(열) | 정책(using) | 까닭 |
 | --- | --- | --- | --- |
-| `qz_contests` | `anon`, `authenticated`에 `select (id, setter_id, title, starts_at, ends_at)` | `true` | 외부인도 대회 목록과 대회 화면을 봄(2.1절). `source_text`는 열 권한에서 빠짐 |
+| `qz_contests` | `anon`에 `select (id, title, starts_at, ends_at)`, `authenticated`에 `select (id, setter_id, title, starts_at, ends_at)` | `true` | 외부인도 대회 목록과 대회 화면을 봄(2.1절). `source_text`는 열 권한에서 빠짐. 외부인의 `setter_id`는 화면에 쓰지 않아 뺌(사용자 결정 2026-12-09, 작업 17 리뷰 지적 3) |
 | `qz_profiles` | `authenticated`에 `select (user_id, display_name, role)` | `user_id = auth.uid()` | 자기 행만. 남의 이름은 함수로만(순위표, 응시 목록) |
 | `qz_attempts` | `authenticated`에 `select (id, contest_id, player_id, started_at, submitted_at, score, leave_count)` | `player_id = auth.uid()` | 자기 응시만(2.3절 3번). `question_order`는 빠짐. `player_id`는 `qz_responses` 정책의 하위 질의가 읽으므로 넣음(자기 행만 보이므로 남의 번호는 나가지 않음) |
 | `qz_questions` | `authenticated`에만 `select`(모든 열). `anon`에는 주지 않음 | 그 대회의 주인만: `exists (select 1 from public.qz_contests c where c.id = contest_id and c.setter_id = auth.uid())` | 출제자가 자기 문항을 테이블에서 읽는 정당한 요청을 받음(사용자 결정 2026-12-06). 다른 사람에게는 행이 하나도 나가지 않음(5절) |
@@ -184,6 +184,8 @@ Supabase는 `public`의 테이블과 함수에 `anon`, `authenticated` 역할의
 - 정책의 하위 질의는 부르는 사용자의 권한으로 돌아 `qz_contests.setter_id`, `qz_attempts.player_id`의 열 권한이 필요하다고 보고 두 열을 권한에 넣었다. 실제로 그런지는 확인하지 않음. 구현 때 직접 요청으로 확인한다.
 
 ### 4.5 DB 함수
+
+- 겹치는 요청(사용자 결정 2026-12-09, 작업 17 리뷰 지적 1, 2): 시작 전에만 하는 주인의 변경(자료 저장, 문항 저장, 승인, 고치기, 지우기, 승인 취소, 시각 고치기)은 `qz_require_owner(…, true)`에서 대회 행을 `for update`로 잠근 뒤 검사한다. 응시 시작은 대회 행을 `for share`로 잠근 뒤 검사한다. 잠금을 기다린 뒤에도 맞게 판단하도록 두 곳의 시각은 `clock_timestamp()`로 본다. 잠금 순서는 문항 행, 대회 행 차례다.
 
 모든 함수의 첫머리에서 공통으로 검사한다.
 - `auth.uid()`가 null이면 거부(로그인하지 않은 요청). 단 `qz_leaderboard`는 외부인도 부른다.
@@ -405,7 +407,8 @@ PRD 6.2의 표를 따른다. 이 설계에서 정한 위치는 아래와 같다.
   - Supabase MCP는 관리자 권한으로 작동해 RLS를 거치지 않으므로, 거절 확인은 MCP로 하지 않고 공개 키와 로그인 상태로 보낸 실제 요청으로 한다(강의 8.5.1항, 8.5.3.2목).
   - 시험에 쓰는 계정은 채점용 계정 5개다. 시험용 계정은 따로 만들지 않는다(사용자 결정 2026-12-06, 근거: 4.2절 1번 「채점용 계정으로 미리 개최한 대회와 응시는 남아 있어도 됨」).
   - 채점용 비밀번호는 `.env.local`에서만 읽는다. 시험 코드는 비밀번호를 화면, 로그, 오류 문구, 시험 결과에 내지 않는다. 값이 없으면 변수 이름만 적어 멈춘다. 저장소와 커밋 어디에도 적지 않는다(`CLAUDE.md` 6절).
-  - 클로드는 배포 앱이든 로컬 앱이든 비밀번호를 넣어 로그인하지 않고, 채점용 계정으로 로그인하는 시험도 직접 실행하지 않는다. 로그인이 필요한 시험(`tests/db`의 로그인 시험, 화면에서 로그인한 흐름, 배포 앱의 브라우저 콘솔 요청)은 사용자가 자기 터미널이나 브라우저에서 실행하고, 클로드는 그 출력을 읽는다. 로그인하지 않은 요청의 시험은 클로드가 직접 실행한다.
+  - 클로드는 배포 앱이든 로컬 앱이든 비밀번호를 넣어 로그인하지 않고, 채점용 계정으로 로그인하는 시험도 직접 실행하지 않는다. 로그인이 필요한 시험(`tests/db`의 로그인 시험, 화면에서 로그인한 흐름)은 사용자가 자기 터미널이나 브라우저에서 실행하고, 클로드는 그 출력을 읽는다. 로그인하지 않은 요청의 시험은 클로드가 직접 실행한다.
+  - 로그인한 사용자의 직접 요청은 배포 앱의 브라우저 콘솔 대신 `tests/db`(publishable 키와 채점용 계정)로 확인한다(사용자 결정 2026-12-09). 근거: 공고에 콘솔로 시험하라는 요구가 없고(콘솔 화면은 1.2절 3번, 3.3절 5번 나.의 증거 종류 가운데 하나), 채점의 허점 점검도 publishable 키로 Supabase에 바로 보내는 요청이다(3.1.1항, 4.1절 3번). 두 길 모두 같은 Supabase에 같은 사용자의 토큰으로 가고, DB는 `auth.uid()`와 권한, RLS로만 판단하므로 결과가 같다.
 - 배포 앱: Playwright MCP로 기본 기능 8가지와 2.6.11항 표지 점검을 한다. 표지 점검 코드는 사용자가 자기 브라우저 콘솔에서 돌린다(`CLAUDE.md` 5절).
 - 시각이 걸린 시험(시작 전, 진행 중, 제한 시간 뒤, 정답 공개 뒤)은 대회 길이 6분짜리를 만들어 실제 시각으로 확인한다. DB 시각을 바꾸는 시험용 장치는 두지 않는다(허점이 될 수 있어서, 설계자 판단).
 
