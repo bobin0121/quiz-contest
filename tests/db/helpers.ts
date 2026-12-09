@@ -30,11 +30,30 @@ export function anonClient(): SupabaseClient {
   );
 }
 
-export async function signIn(who: Account): Promise<SupabaseClient> {
+// Supabase 로그인에는 IP마다 5분에 30번의 한도가 있다. 그래서 한 시험 파일 안에서는 계정마다 한 번만 로그인하고,
+// 그 클라이언트를 다시 쓴다. vitest는 파일마다 모듈을 새로 읽으므로(isolate 기본값) 이 저장소는 파일 하나 안에서만 산다.
+// 계정마다 클라이언트가 따로이고 세션을 저장하지 않으므로(persistSession: false, 메모리 저장소) 계정끼리 인증 상태가 섞이지 않는다.
+// 시험 코드에는 signOut처럼 인증 상태를 바꾸는 호출이 없다(2026-12-09 grep으로 확인).
+const sessions = new Map<Account, Promise<SupabaseClient>>();
+
+export function signIn(who: Account): Promise<SupabaseClient> {
+  let session = sessions.get(who);
+  if (!session) {
+    session = logIn(who);
+    sessions.set(who, session);
+    // 실패한 로그인은 남기지 않는다. 다음 호출이 다시 로그인한다.
+    session.catch(() => sessions.delete(who));
+  }
+  return session;
+}
+
+async function logIn(who: Account): Promise<SupabaseClient> {
   const client = anonClient();
   const { email, passwordVar } = ACCOUNTS[who];
-  const { error } = await client.auth.signInWithPassword({ email, password: requireEnv(passwordVar) });
+  const { data, error } = await client.auth.signInWithPassword({ email, password: requireEnv(passwordVar) });
   // Supabase의 오류 문구(예: Invalid login credentials)에는 비밀번호가 들어 있지 않다.
   if (error) throw new Error(`${who} 로그인 실패: ${error.message}`);
+  // 로그인한 계정이 요청한 계정과 같은지 본다(계정이 섞이지 않았다는 확인).
+  if (data.user?.email !== email) throw new Error(`${who} 로그인 결과의 계정이 다릅니다.`);
   return client;
 }

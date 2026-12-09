@@ -8,7 +8,7 @@
     "start": "next start",
     "test": "vitest run tests/unit --passWithNoTests",
     "test:db:anon": "vitest run tests/db/anon --passWithNoTests",
-    "test:db": "vitest run tests/db --exclude \"tests/db/anon/**\" --exclude \"**/*.slow.test.ts\" --passWithNoTests",
+    "test:db": "vitest run tests/db --exclude \"tests/db/anon/**\" --exclude \"**/*.slow.test.ts\" --no-file-parallelism --passWithNoTests",
     "test:db:slow": "vitest run .slow.test.ts --passWithNoTests"
   },
   "dependencies": {

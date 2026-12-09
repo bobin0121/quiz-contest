@@ -365,6 +365,8 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
 
 - [ ] `docs/TEST-PLAN.md`의 금지 동작 표를 모두 돈다. 로컬은 `npm run test:db`(느린 시험 포함)
   - 진행(2026-12-09): 빠진 줄을 `tests/db/forbidden.test.ts`, `tests/db/forbidden.slow.test.ts`, `tests/db/anon/write.test.ts`로 더함(`efa7a42`, `948c64d`). 클로드가 `test:db:anon` 27건, `anon/write.test.ts` 5건, 단위 27건 통과를 봄. S-10 ① 0개, ② 0개(③은 확인하지 않음). 로그인 시험은 사용자 실행 대기.
+  - 사용자 실행(2026-12-09, 터미널): `forbidden.test.ts` 23건 통과(20:04). `forbidden.slow.test.ts` 통과(20:08 시작, T-06 「응시자1, 2가 같은 elapsed(0초), 순위 1, 1, 3」). `npm.cmd run test:db`(20:07)는 88건 통과, 2건 실패, 5건 건너뜀. 실패와 건너뜀은 모두 `player1 로그인 실패: Request rate limit reached`(`access.test.ts`, `role.test.ts`). 같은 두 파일을 따로 다시 돌려 7건 통과(20:14).
+  - 원인과 고침: Supabase 로그인 한도(IP마다 5분에 30번)를 `test:db`의 로그인 37번(수정 전 커밋 `aff6935`, 파일별 `signIn` 호출 수의 합)이 넘음. 시험 코드만 고침: `tests/db/helpers.ts`가 한 파일 안에서 계정마다 한 번만 로그인하고(로그인 결과의 이메일도 확인), `test:db`는 파일을 하나씩 돌림(`--no-file-parallelism`). 고친 뒤 로그인 31번. 고친 판의 `test:db`는 아직 돌리지 않음.
 - [ ] 배포 앱에서 로그인한 상태의 직접 요청은 사용자가 자기 브라우저 콘솔에서 돌린다. 클로드는 붙여 넣을 코드를 준다(DESIGN 8절)
   - 진행(2026-12-09): `tests/console/forbidden-requests.js`를 씀. 이 앱의 브라우저 묶음에는 Supabase 키가 없어 publishable 키를 사용자가 붙여 넣게 함. 사용자 실행 대기.
 - [ ] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
