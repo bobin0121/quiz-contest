@@ -4,6 +4,7 @@
 import { useActionState } from "react";
 import type { ResultState } from "@/app/actions";
 import { formatKst } from "@/lib/time";
+import { useKeepEdits } from "@/app/useKeepEdits";
 import { ownerAction } from "./actions";
 
 export type SetterQuestion = {
@@ -34,6 +35,10 @@ export function OwnerPanel(props: {
 }) {
   const { contestId, source, questions, attempts, startsInput, endsInput } = props;
   const [state, formAction, pending] = useActionState(ownerAction, initial);
+  // 처리 중에 쓴 값을 지우지 않는다. 문항 넣기만 저장 뒤 칸을 비우고, 나머지는 저장한 값을 그대로 둔다.
+  const timesForm = useKeepEdits(formAction, pending, false);
+  const sourceForm = useKeepEdits(formAction, pending, false);
+  const questionForm = useKeepEdits(formAction, pending, true);
   const drafts = questions.filter((q) => !q.approved);
   const approved = questions.filter((q) => q.approved);
 
@@ -46,7 +51,7 @@ export function OwnerPanel(props: {
       <section>
         <h2>대회 시각 고치기</h2>
         {/* 개최 칸의 표지(contest-starts 등)는 붙이지 않는다. 한 화면에 같은 표지가 둘이 되지 않게 한다(PRD D-24). */}
-        <form action={formAction} className="stack" key={`${startsInput}|${endsInput}`}>
+        <form ref={timesForm.ref} onSubmit={timesForm.onSubmit} className="stack">
           <input type="hidden" name="intent" value="times" />
           <input type="hidden" name="contest" value={contestId} />
           <label>
@@ -65,12 +70,11 @@ export function OwnerPanel(props: {
 
       <section>
         <h2>자료</h2>
-        <form action={formAction} className="stack">
+        <form ref={sourceForm.ref} onSubmit={sourceForm.onSubmit} className="stack">
           <input type="hidden" name="contest" value={contestId} />
           <label>
             대회의 자료(붙여 넣은 글)
             <textarea
-              key={source}
               data-testid="source-text"
               name="source"
               rows={8}
@@ -92,7 +96,7 @@ export function OwnerPanel(props: {
 
       <section>
         <h2>문항 넣기</h2>
-        <form action={formAction} className="stack">
+        <form ref={questionForm.ref} onSubmit={questionForm.onSubmit} className="stack">
           <input type="hidden" name="intent" value="question" />
           <input type="hidden" name="contest" value={contestId} />
           <label>
@@ -248,10 +252,11 @@ function DeleteButton(props: { action: FormAction; contestId: string; questionId
 // 초안 고치기 칸. 문항 양식의 표지는 붙이지 않는다. 한 화면에 같은 표지가 둘이 되지 않게 한다(DESIGN 6.6).
 function EditForm(props: { action: FormAction; contestId: string; question: SetterQuestion; pending: boolean }) {
   const q = props.question;
+  const form = useKeepEdits(props.action, props.pending, false);
   return (
     <details>
       <summary>고치기</summary>
-      <form action={props.action} className="stack" key={JSON.stringify(q)}>
+      <form ref={form.ref} onSubmit={form.onSubmit} className="stack">
         <input type="hidden" name="intent" value="edit" />
         <input type="hidden" name="contest" value={props.contestId} />
         <input type="hidden" name="question" value={q.id} />
