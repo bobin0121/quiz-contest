@@ -336,6 +336,11 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 결과(2026-12-09): 마이그레이션 `20261209144024_qz_leave_fns` 적용. 외부인 시험 27건 통과(작업 12~14의 새 함수 7개와 내부 도우미 2개가 모두 권한 오류). 로그인 시험 `leave.test.ts` 7건과 탭 전환 확인은 사용자 실행 대기(작업 16에 모음).
   - 결과(2026-12-09 배포 앱(`build-sha` `3319389`) Playwright MCP): 출제자1의 응시 목록에 「응시자1, 제출, 2026. 12. 09. 18:45, 2」, `leave-count` 1개로 응시자 화면의 횟수와 같음.
 - 확인: 로컬에서 응시 중 탭을 바꿨다 돌아오면 횟수가 1 늘고, 출제자 목록의 `leave-count`가 같음
+- 찾은 문제(2026-12-10 00:06, 배포 `05767c3`, 커밋 `31e1de1`): 크롬에서 응시자1이 응시 중 다른 탭에 4~5번 다녀왔는데(사용자 알림) Supabase MCP로 읽은 `leave_count`가 1. Supabase 요청 기록(edge_logs)에서 그 응시의 `qz_record_leave`는 00:06:01 1번(200)과 제출 뒤 00:06:25 1번(400)뿐. 처음 기록한 뒤 `away`가 되돌아가지 않음. Playwright 창(응시자3, 6번 이동, 기록 2)은 탭 전환과 프로그램 전환 4번 동안 blur, focus, visibilitychange가 0개라 이 시험에 쓸 수 없음. 위의 결과(00:03 기록)는 화면과 목록의 값이 같음만 본 것이고, 탭을 바꿀 때마다 1씩 느는지는 시험하지 않았음.
+- 고침(사용자 요청 2026-12-10, 브랜치 `fix/leave-count`): 규칙을 `lib/leave.ts`로 옮기고, 돌아옴을 「보이는 상태의 focus나 visibilitychange」로 바꿈(초점을 함께 요구하지 않음). 재현 시험 `tests/unit/leave.test.ts` 5건은 고치기 전 규칙에서 2건 실패(「expected 1 to be 5」, 「expected 1 to be 4」), 고친 뒤 단위 시험 32건 통과, `tsc --noEmit`와 `npm run build` 통과.
+- 바로잡음(2026-12-10 00:45, 고치기 전 판 `3718145`): 위 「찾은 문제」의 「크롬에서 응시자1이」는 틀렸을 가능성이 큼. 사용자가 「크롬」이라 한 창은 Playwright가 띄운 자동화 크롬이었음(Playwright MCP 탭 목록에 응시한 `localhost:3000/contests/e4bd226a-…` 탭 2개, 앞서 받은 캡처의 「지원되지 않는 명령줄 플래그(--disable-blink-features=AutomationControlled)」 경고). 로컬 앱(고친 코드)에 임시 진단을 넣어 본 결과, 그 창에서 응시자3이 4번 다녀오는 동안(00:43:56~00:44:54) 기록기는 붙었으나(`mounted`) blur, focus, visibilitychange는 0개, `leave_count` 0. 앱 안 브라우저 창(응시자2, 4~5번)은 2. 따라서 진짜 크롬에서는 고치기 전과 뒤 모두 시험하지 않았고, `3718145`의 고침이 필요한지도 확인하지 않음.
+- 고친 뒤 로컬 시험(2026-12-10 10:25~10:26, 커밋 `6789b8f`에 임시 진단만 더한 작업 트리, 진단은 시험 뒤 되돌림): 대회 「이탈 시험 B(로컬, 고친 뒤)」에 응시자2가 응시(사용자는 평소 크롬이라 함). 개발 서버 진단 기록의 사건 순서: 벗어날 때 `blur`(보임, 초점 없음, 기록) 다음 `visibilitychange`(숨겨짐), 돌아올 때 `visibilitychange`(보임, 초점 없음) 다음 `focus`(보임, 초점 있음). 이 왕복이 10:25:18~10:26:01, 10:26:02~10:26:21의 2번이었고, `recordLeave` 2번, Supabase MCP로 읽은 `leave_count` 2로 왕복마다 1씩 셈. 사용자가 알린 숫자는 4. 첫 번째 벗어남은 43초 동안 이어져, 그 사이 다른 탭 여러 곳을 오간 것은 1번으로 셈. 이 사건 순서라면 돌아올 때 `focus`에서 보임과 초점이 함께 참이므로 고치기 전 규칙으로도 셈. 그러니 고침이 필요했다는 근거는 찾지 못함.
+- [ ] 배포 뒤 크롬에서 탭을 여러 번 바꿔 `leave_count`와 출제자 목록의 `leave-count`가 이동 횟수와 같은지 확인(미확인)
 
 ### 작업 15: AI 초안
 
@@ -367,6 +372,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 진행(2026-12-09): 빠진 줄을 `tests/db/forbidden.test.ts`, `tests/db/forbidden.slow.test.ts`, `tests/db/anon/write.test.ts`로 더함(`efa7a42`, `948c64d`). 클로드가 `test:db:anon` 27건, `anon/write.test.ts` 5건, 단위 27건 통과를 봄. S-10 ① 0개, ② 0개(③은 확인하지 않음). 로그인 시험은 사용자 실행 대기.
   - 사용자 실행(2026-12-09, 터미널): `forbidden.test.ts` 23건 통과(20:04). `forbidden.slow.test.ts` 통과(20:08 시작, T-06 「응시자1, 2가 같은 elapsed(0초), 순위 1, 1, 3」). `npm.cmd run test:db`(20:07)는 88건 통과, 2건 실패, 5건 건너뜀. 실패와 건너뜀은 모두 `player1 로그인 실패: Request rate limit reached`(`access.test.ts`, `role.test.ts`). 같은 두 파일을 따로 다시 돌려 7건 통과(20:14).
   - 사용자 실행(2026-12-09 21:03 시작, 대회 행 잠금 뒤 `034bf8e`): `npm.cmd run test:db:slow` 4개 파일 4건 모두 통과(697.78초). `question.slow`, `attempt.slow`, `answers.slow`, `forbidden.slow`(T-06 「응시자1, 2가 같은 elapsed(3초), 순위 1, 1, 3」). 같은 터미널의 `git log -1 --oneline` 출력은 화면이 다시 그려지며 지워져 읽지 못함.
+  - 다시 실행(2026-12-09 22:14:27 시작, 사용자 터미널 4, 같은 터미널의 `git log -1 --oneline` 출력 `58f6733`, UTF-8 출력): `npm.cmd run test:db:slow` 4개 파일 4건 모두 통과(697.28초), T-06 「응시자1, 2가 같은 elapsed(0초), 순위 1, 1, 3」. 같은 명령이 터미널 1(22:13:41 시작), 터미널 3(22:12:47 시작)에서도 함께 돌아 둘 다 4건 통과(한국어는 깨져 나옴). 세 실행은 각자 대회를 만들어 결과가 섞이지 않은 것으로 봄(확인하지 않음).
   - 원인과 고침: Supabase 로그인 한도(IP마다 5분에 30번)를 `test:db`의 로그인 37번(수정 전 커밋 `aff6935`, 파일별 `signIn` 호출 수의 합)이 넘음. 시험 코드만 고침: `tests/db/helpers.ts`가 한 파일 안에서 계정마다 한 번만 로그인하고(로그인 결과의 이메일도 확인), `test:db`는 파일을 하나씩 돌림(`--no-file-parallelism`). 고친 뒤 로그인 31번. 고친 판의 `test:db`는 아직 돌리지 않음.
   - 사용자 실행(2026-12-09 20:28, 고친 판 `004dc4d`): `npm.cmd run test:db` 10개 파일 95건 모두 통과(195.99초). 그 뒤 사용자가 Supabase의 로그인 한도를 올림(사용자 알림).
 - [x] 로그인한 상태의 직접 요청을 `tests/db`로 확인한다(사용자 결정 2026-12-09, DESIGN 8절). 처음 계획은 사용자가 배포 앱의 브라우저 콘솔에서 돌리는 것이었으나, 브라우저 콘솔에서는 실행하지 않음
@@ -377,10 +383,11 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 공고 3.3절 4번의 MCP 대화 화면 3가지와 3.3절 5번의 증거 절차는 바꾸지 않음.
 - [x] 다른 출제자, 응시자, 외부인 각각으로 정답 공개 전에 `qz_questions`, `qz_setter_questions`, `qz_my_answers`를 불러 정답이 나가지 않음(DESIGN 5.3)
   - 결과(2026-12-09): 다른 출제자와 응시자의 `qz_questions` 읽기는 빈 배열, `qz_setter_questions`는 막힘(`question.test.ts`, `console-gap.test.ts`), 공개 전 `qz_my_answers`의 정답 번호는 null(`answers.slow.test.ts`), 외부인은 셋 다 권한 오류(`anon/access`, `anon/question`, `anon/rest`). 사용자 실행 `test:db` 95건(20:28), `test:db:slow` 4건(21:03), `console-gap` 4건(21:16), 클로드 실행 `test:db:anon` 33건 모두 통과.
-  - S-07(2026-12-09 21:43, 배포 `4a3d5b6`, Playwright MCP, 출제자1 로그인은 사용자): 본문 `<img src=x onerror=alert(1)>`, 선택지 `<script>alert(2)</script>`, `<b>굵게</b>`, 근거 `<svg onload=alert(3)>`을 저장하고 대회 화면을 다시 여니 4개 모두 글자 그대로 보이고, `img[src=x]`, `svg[onload]`, `b`, `script` 요소는 0개, 경고 창 없음. S-10(21:44, 클로드): ① 앱 코드의 `service_role|SECRET_KEY` 0개 ② `npm run build` 뒤 `.next/static`의 `OPENROUTER` 0개. ③ 서버 로그는 확인하지 않음.
+  - S-07(2026-12-09 21:43, 배포 `4a3d5b6`, Playwright MCP, 출제자1 로그인은 사용자): 본문 `<img src=x onerror=alert(1)>`, 선택지 `<script>alert(2)</script>`, `<b>굵게</b>`, 근거 `<svg onload=alert(3)>`을 저장하고 대회 화면을 다시 여니 4개 모두 글자 그대로 보이고, `img[src=x]`, `svg[onload]`, `b`, `script` 요소는 0개, 경고 창 없음. S-10(21:44, 클로드): ① 앱 코드의 `service_role|SECRET_KEY` 0개 ② `npm run build` 뒤 `.next/static`의 `OPENROUTER` 0개. ③ 2026-12-09 22:11 커밋 `529b0f4`에서 임시 Vitest 파일로 `requestDrafts`를 가짜 키(`sk-or-v1-` 뒤 0 64개)와 없는 모델로 부르니 0.36초 만에 null(실패)이고, 시험 출력 전체의 `sk-or-v1-` 개수 0(임시 파일은 지움). 배포 앱(Vercel)의 실행 로그는 클로드가 열 수 없어 확인하지 않음.
 - [ ] `qa-engineer`에게 허점을 찾게 하고, 지적마다 직접 요청으로 확인한다. 틀린 곳은 `CLAUDE.md` 3절대로 멈춘다
   - 진행(2026-12-09): 지적 7묶음. 5(a)는 `leaderboard.test.ts` 37~42행이 외부인 호출과 키 4개를 보므로 받지 않음. 5(c)~(g)는 시험을 보강함(`948c64d`). 7(a)는 공고 2.2절 5번이 제출 응답의 「지각」만 요구해 받지 않음. 1(승인과 자료 저장의 경합), 2(응시 시작과 승인 취소의 경합)는 재현하지 않았고 사용자에게 보고함. 3(외부인의 `setter_id` 읽기)은 해석이 필요해 사용자에게 물음.
   - 고침(사용자 결정 2026-12-09, 재현하지 않음): 지적 1, 2는 마이그레이션 `20261209204342_qz_contest_row_lock.sql`로 `qz_require_owner(…, true)`가 대회 행을 `for update`로, `qz_start_attempt`가 `for share`로 잠그고 시각을 `clock_timestamp()`로 봄. 지적 3은 `20261209204600_qz_anon_no_setter_id.sql`로 외부인의 `setter_id` 열 권한만 거둠.
+  - 경합 재현(2026-12-09 22:10 사용자 결정): 재현하지 않음. 공개 키 요청은 요청 하나가 트랜잭션 하나라 잠금을 쥐고 기다리게 만들 수 없고, MCP로 두 SQL을 동시에 보내는 방법은 쓰지 않기로 함. 따라서 경합이 막혔는지는 확인하지 못함.
   - 확인(클로드): Supabase MCP로 외부인 `setter_id` 권한 false, `title` true, 로그인한 사용자 `setter_id` true, 함수 실행 권한 그대로. 출제자1로 정한 읽기 전용 호출에서 `qz_contest_source`, `qz_setter_questions`(3행), `qz_contest_attempts`(1행), 시작 전 대회의 `qz_require_owner(…, true)`가 오류 없이 끝남. `test:db:anon` 33건 통과(외부인 `setter_id` 읽기는 42501). 배포 앱 외부인 창에서 첫 화면 `contest-link` 82개(DB 82행), 로그인 칸 4개, 끝난 대회 화면 200과 순위표 「1, 응시자1, 4, 53」, 시작 전 대회 화면 200. 경합이 막혔는지는 재현하지 않아 확인하지 않음.
 - 확인: TEST-PLAN의 줄마다 실행한 명령과 출력이 남음
 
@@ -400,6 +407,7 @@ signIn(who: 'setter1' | 'setter2' | 'player1' | 'player2' | 'player3'): Promise<
   - 정답 공개 뒤(21:51:22, 종료 21:46 + 300초): 내 답안 행마다 `correct-choice`가 나오고 `my-choice`와 짝이 맞음(4문항 같음, 1문항 「2000년」과 정답 「2001년」), `my-score` 4. ② 0개.
   - 주인 화면(시작 뒤): `leave-count` 「1」(응시자2 행), 「응시 목록(1명)」. 자료 저장, 승인 취소를 누르면 「막힘: 시작 시각이 지난 대회는 고칠 수 없습니다.」(2.4절의 「누르면 막힘」).
   - 깃허브 로그인 단추: 외부인 창에서 누르니 github.com 인증 화면으로 가고, 돌아올 주소가 `https://afternoon-xi.vercel.app/auth/callback`임(로그인은 하지 않음).
+  - 역할 고르기 화면(2026-12-09 22:11, 커밋 `529b0f4`): 프로필 없는 계정이 없어 배포 화면은 열지 못함(시험용 계정은 만들지 않음, DESIGN 8절). 공고 2.6절에는 이 화면 전용 표지가 없고, 2.6.9항의 `build-sha`, `submitter`는 모든 경로가 함께 쓰는 루트 레이아웃(`app/onboarding`에는 레이아웃 파일 없음)에서 나오며 위 화면들에서 모두 보임. 화면 본문인 `RoleForm`은 임시 Vitest 파일에서 `renderToStaticMarkup`으로 렌더링해 셈: ① `result`, ② 0개, 라디오 2개, 표시 이름 칸 있음(임시 파일은 지움).
 - 확인: 점검 결과 캡처
 
 ### 작업 19: README, `db/schema.sql`, 서브에이전트와 스킬
