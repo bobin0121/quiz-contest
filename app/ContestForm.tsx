@@ -3,6 +3,7 @@
 
 import { useActionState } from "react";
 import { createContest, type ResultState } from "./actions";
+import { useKeepEdits } from "./useKeepEdits";
 
 const initial: ResultState = { result: "" };
 
@@ -10,11 +11,12 @@ const initial: ResultState = { result: "" };
 // 시각 칸은 datetime-local이고, 서버가 한국 시각으로 읽는다(공고 2.6.10항).
 export function ContestForm() {
   const [state, formAction, pending] = useActionState(createContest, initial);
+  const form = useKeepEdits(formAction, pending, true);
 
   return (
     <section>
       <h2>대회 열기</h2>
-      <form action={formAction} className="stack">
+      <form ref={form.ref} onSubmit={form.onSubmit} className="stack">
         <label>
           대회 이름
           <input data-testid="contest-title" name="title" maxLength={100} required />
